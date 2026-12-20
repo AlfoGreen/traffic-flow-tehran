@@ -80,7 +80,7 @@
       this.networkData = opts.network || TS.REAL_NETWORK;
       this.onTileError = opts.onTileError || null;
       this.tileErrorReported = false;
-      const districtMode = Boolean(this.networkData.meta.area);
+      const districtMode = this.districtMode = Boolean(this.networkData.meta.area);
 
       this.map = L.map(this.container, {
         zoomControl: false,
@@ -91,8 +91,7 @@
         zoomDelta: 0.5,
         wheelPxPerZoomLevel: 120,
         preferCanvas: true,
-        zoomAnimation: false,
-        fadeAnimation: false,
+        zoomAnimation: !global.matchMedia('(prefers-reduced-motion: reduce)').matches,
         markerZoomAnimation: false,
       });
 
@@ -121,26 +120,27 @@
 
       // اسنپ‌شات محلی لایهٔ ترافیک Google Maps (زوم ۱۷). به‌صورت پیش‌فرض
       // خاموش است و با دکمهٔ G روی نقشه نمایش/پنهان می‌شود.
+      const trafficBounds = districtMode && global.TEHRAN_CITY
+        ? L.latLngBounds(
+          [global.TEHRAN_CITY.meta.bounds[0], global.TEHRAN_CITY.meta.bounds[1]],
+          [global.TEHRAN_CITY.meta.bounds[2], global.TEHRAN_CITY.meta.bounds[3]]
+        )
+        : networkBounds;
       this.googleTrafficLayer = L.tileLayer(districtMode ? 'data/google-traffic-city/14/{x}_{y}.png' : 'data/google-traffic/{z}/{x}_{y}.png', {
         minZoom: districtMode ? 10 : 14,
         maxZoom: 19,
         minNativeZoom: districtMode ? 14 : 17,
         maxNativeZoom: districtMode ? 14 : 17,
-        bounds: networkBounds,
+        bounds: trafficBounds,
         opacity: 0.95,
         attribution: 'Traffic &copy; Google Maps',
       });
       this.googleTrafficVisible = false;
 
-      this.canvas = L.DomUtil.create('canvas', 'leaflet-traffic-overlay');
-      this.canvas.style.position = 'absolute';
-      this.canvas.style.pointerEvents = 'none';
+      this.surface = new global.TrafficCanvas(this.map);
+      this.canvas = this.surface.element;
       this.canvas.style.zIndex = '450';
-      this.canvas.setAttribute('aria-hidden', 'true');
-      this.map.getPane('overlayPane').appendChild(this.canvas);
-      this.ctx = this.canvas.getContext('2d');
-
-      this.dpr = Math.min(2, Math.max(1, global.devicePixelRatio || 1));
+      this.ctx = this.surface.ctx;
       this.links = null;
       this.nodes = null;
       this.actualNodes = null;
@@ -159,6 +159,7 @@
       this.links = sim.links;
       this.nodes = sim.nodes;
       this.actualNodes = sim.network.actualNodes;
+      this.signalNodes = this.actualNodes.filter((node) => node.hasSignal);
       this.linksByStreet = new Map();
       for (const link of this.links.values()) {
         if (!this.linksByStreet.has(link.streetId)) this.linksByStreet.set(link.streetId, []);
@@ -201,36 +202,36 @@
     }
 
     setGoogleTrafficVisible(visible) {
-      const show = Boolean(visible);
-      if (show === this.googleTrafficVisible) return;
-      this.googleTrafficVisible = show;
-      if (show) this.googleTrafficLayer.addTo(this.map);
-      else this.map.removeLayer(this.googleTrafficLayer);
+      this.googleTrafficVisible = Boolean(visible);
+      this._syncTrafficTiles();
+    }
+
+    _syncTrafficTiles() {
+      const show = this.googleTrafficVisible || (this.districtMode && this.showFlow);
+      if (show !== this.map.hasLayer(this.googleTrafficLayer)) {
+        if (show) this.googleTrafficLayer.addTo(this.map);
+        else this.map.removeLayer(this.googleTrafficLayer);
+      }
+      if (show) {
+        const opacity = this.googleTrafficVisible ? 0.95 :
+          Math.max(0.35, 0.87 - Math.max(0, this.map.getZoom() - 14) * 0.16);
+        if (this.googleTrafficLayer.options.opacity !== opacity) this.googleTrafficLayer.setOpacity(opacity);
+      }
     }
 
     /** چراغ‌ها فقط در نمای نزدیک (زوم ۱۵+) و در قاب دید رسم می‌شوند. */
     signalsVisible() {
-      return this.map.getZoom() >= 15;
+      return this.map.getZoom() >= global.TRAFFIC_CAR_ZOOM;
+    }
+
+    carsVisible() {
+      return this.map.getZoom() >= global.TRAFFIC_CAR_ZOOM;
     }
 
     /** به‌روزرسانی تبدیل محلی→صفحه و اندازهٔ canvas؛ در هر فریم صدا زده می‌شود. */
     _syncView() {
-      const size = this.map.getSize();
-      const dpr = this.dpr;
-      const pixelW = Math.max(1, Math.round(size.x * dpr));
-      const pixelH = Math.max(1, Math.round(size.y * dpr));
-      if (this.canvas.width !== pixelW || this.canvas.height !== pixelH) {
-        this.canvas.width = pixelW;
-        this.canvas.height = pixelH;
-        this.canvas.style.width = size.x + 'px';
-        this.canvas.style.height = size.y + 'px';
-      }
-      const topLeft = this.map.containerPointToLayerPoint([0, 0]);
-      L.DomUtil.setPosition(this.canvas, topLeft);
-
+      this.surface.clear();
       this._syncProjection();
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      this.ctx.clearRect(0, 0, size.x, size.y);
     }
 
     /**
@@ -245,9 +246,9 @@
       const worldWidthPx = 256 * Math.pow(2, zoom);
       this.screenOrigin = this._originContainerPoint();
       // مختصات محلی x,y در build_network با ۱۱۱۳۲۰·cos(lat) و ۱۱۰۵۴۰ متر بر درجه ساخته شده‌اند.
-      this.pxPerMeter = Math.max(0.02, worldWidthPx / (360 * 111320 * Math.cos(latRad)));
-      this.pxPerMeterY = Math.max(0.02, worldWidthPx / (360 * 110540 * Math.cos(latRad)));
-      this._originLatRad = latRad;
+      this.pxPerMeter = worldWidthPx / (360 * 111320 * Math.cos(latRad));
+      this.pxPerMeterY = worldWidthPx / (360 * 110540 * Math.cos(latRad));
+      this._latitudeCurve = 0.5 * Math.tan(latRad) * Math.PI / (180 * 110540);
     }
 
     /** مبدأ مختصات محلی در مختصات کانتینر (هماهنگ با pan/zoom لایهت). */
@@ -258,8 +259,7 @@
 
     _screenPoint(pt) {
       // y در وب‌مرکاتور غیرخطی است: جملهٔ دوم مشتق، خطای حدود ۱٪ در لبه‌های منطقه را حذف می‌کند.
-      const deltaLat = (pt.y / 110540) * (Math.PI / 180);
-      const yScale = this.pxPerMeterY * (1 - 0.5 * Math.tan(this._originLatRad) * deltaLat);
+      const yScale = this.pxPerMeterY * (1 - this._latitudeCurve * pt.y);
       return {
         x: this.screenOrigin.x + pt.x * this.pxPerMeter,
         y: this.screenOrigin.y + pt.y * yScale,
@@ -320,7 +320,9 @@
     _drawFlowRibbons(ctx, sim) {
       const W = this.map.getSize().x;
       const H = this.map.getSize().y;
+      const paths = new Map();
       for (const link of this.links.values()) {
+        if (!link.cars.length) continue;
         const bb = link._bb;
         if (bb) {
           const a = this._screenPoint({ x: bb.minX, y: bb.minY });
@@ -330,55 +332,71 @@
         }
         const flow = sim.linkFlow(link);
         if (flow.level === 'empty') continue;
-        const pts = this._screenPolyline(link.points);
-        const width = Math.max(3, Math.min(9, link.roadWidth * this.pxPerMeter * 0.38 + 1.6));
-        this._strokeScreenPolyline(ctx, pts, width, COLORS[flow.level], 0.95);
+        const width = Math.max(2, Math.min(9, Math.round((link.roadWidth * this.pxPerMeter * 0.38 + 1.6) * 2) / 2));
+        const key = flow.level + width;
+        if (!paths.has(key)) paths.set(key, { path: new Path2D(), width, level: flow.level });
+        const { path } = paths.get(key);
+        const first = this._screenPoint(link.points[0]);
+        path.moveTo(first.x, first.y);
+        for (let i = 1; i < link.points.length; i += 1) {
+          const point = this._screenPoint(link.points[i]);
+          path.lineTo(point.x, point.y);
+        }
       }
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const { path, width, level } of paths.values()) {
+        ctx.strokeStyle = COLORS[level];
+        ctx.lineWidth = width;
+        ctx.stroke(path);
+      }
+      ctx.restore();
     }
 
-    _drawCars(ctx, sim) {
+    _drawCars(ctx, sim, timeOffset) {
       const k = this.pxPerMeter;
       const W = this.map.getSize().x;
       const H = this.map.getSize().y;
       const simplified = this.map.getZoom() < 15.5;
-      for (const piece of sim.pieces.values()) {
-        if (!piece.cars.length) continue;
-        for (const car of piece.cars) {
-          const pose = TS.poseAt(piece, Math.max(0, car.s - car.length / 2));
-          const p = this._screenPoint(pose);
-          if (p.x < -24 || p.x > W + 24 || p.y < -24 || p.y > H + 24) continue;
-          const lengthPx = Math.max(9, Math.min(18, car.length * k * 1.7));
-          const widthPx = Math.max(4.2, lengthPx * 0.42);
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(pose.angle);
-          if (simplified) {
-            // در نمای دور، جزئیات بدنه دیده نمی‌شود؛ فقط یک مستطیل ساده برای سرعت رندر.
-            ctx.fillStyle = car.crashed ? '#b83227' : car.color;
-            ctx.fillRect(-lengthPx / 2, -widthPx / 2, lengthPx, widthPx);
-            ctx.restore();
-            continue;
-          }
-          fillRoundRect(ctx, -lengthPx / 2 + 1, -widthPx / 2 + 1.5, lengthPx, widthPx, 2.5, 'rgba(24,34,29,.26)');
-          fillRoundRect(ctx, -lengthPx / 2, -widthPx / 2, lengthPx, widthPx, 2.4,
-            car.crashed ? '#b83227' : car.color, car.crashed ? '#7d1f19' : 'rgba(38,48,42,.55)');
-          fillRoundRect(ctx, -lengthPx * 0.2, -widthPx * 0.31, lengthPx * 0.4, widthPx * 0.62, 1.4, 'rgba(25,39,34,.62)');
-          fillRoundRect(ctx, lengthPx * 0.1, -widthPx * 0.28, lengthPx * 0.11, widthPx * 0.56, 0.9, 'rgba(200,230,225,.62)');
-          fillRoundRect(ctx, -lengthPx * 0.3, -widthPx * 0.25, lengthPx * 0.085, widthPx * 0.5, 0.8, 'rgba(200,230,225,.35)');
-          ctx.fillStyle = '#ffe6a5';
-          const hr = Math.max(0.8, widthPx * 0.12);
-          ctx.beginPath();
-          ctx.arc(lengthPx / 2 - 1.3, -widthPx * 0.26, hr, 0, Math.PI * 2);
-          ctx.arc(lengthPx / 2 - 1.3, widthPx * 0.26, hr, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#e64334';
-          ctx.beginPath();
-          ctx.arc(-lengthPx / 2 + 1.2, -widthPx * 0.25, hr * 0.85, 0, Math.PI * 2);
-          ctx.arc(-lengthPx / 2 + 1.2, widthPx * 0.25, hr * 0.85, 0, Math.PI * 2);
-          ctx.fill();
+      ctx.globalAlpha = Math.min(1, 0.55 + (this.map.getZoom() - global.TRAFFIC_CAR_ZOOM) * 0.65);
+      for (const car of sim.cars) {
+        const piece = sim.pieces.get(car.pieceId);
+        const pose = TS.poseAt(piece, car.s + car.v * timeOffset - car.length / 2);
+        const p = this._screenPoint(pose);
+        if (p.x < -24 || p.x > W + 24 || p.y < -24 || p.y > H + 24) continue;
+        const lengthPx = Math.max(simplified ? 5 : 8, Math.min(18, car.length * k * 1.7));
+        const widthPx = Math.max(2.6, lengthPx * 0.42);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(pose.angle);
+        if (simplified) {
+          ctx.fillStyle = car.crashed ? '#b83227' : car.color;
+          ctx.fillRect(-lengthPx / 2, -widthPx / 2, lengthPx, widthPx);
           ctx.restore();
+          continue;
         }
+        fillRoundRect(ctx, -lengthPx / 2 + 1, -widthPx / 2 + 1.5, lengthPx, widthPx, 2.5, 'rgba(24,34,29,.26)');
+        fillRoundRect(ctx, -lengthPx / 2, -widthPx / 2, lengthPx, widthPx, 2.4,
+          car.crashed ? '#b83227' : car.color, car.crashed ? '#7d1f19' : 'rgba(38,48,42,.55)');
+        fillRoundRect(ctx, -lengthPx * 0.2, -widthPx * 0.31, lengthPx * 0.4, widthPx * 0.62, 1.4, 'rgba(25,39,34,.62)');
+        fillRoundRect(ctx, lengthPx * 0.1, -widthPx * 0.28, lengthPx * 0.11, widthPx * 0.56, 0.9, 'rgba(200,230,225,.62)');
+        fillRoundRect(ctx, -lengthPx * 0.3, -widthPx * 0.25, lengthPx * 0.085, widthPx * 0.5, 0.8, 'rgba(200,230,225,.35)');
+        ctx.fillStyle = '#ffe6a5';
+        const hr = Math.max(0.8, widthPx * 0.12);
+        ctx.beginPath();
+        ctx.arc(lengthPx / 2 - 1.3, -widthPx * 0.26, hr, 0, Math.PI * 2);
+        ctx.arc(lengthPx / 2 - 1.3, widthPx * 0.26, hr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e64334';
+        ctx.beginPath();
+        ctx.arc(-lengthPx / 2 + 1.2, -widthPx * 0.25, hr * 0.85, 0, Math.PI * 2);
+        ctx.arc(-lengthPx / 2 + 1.2, widthPx * 0.25, hr * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
+      ctx.globalAlpha = 1;
     }
 
     _drawSignals(ctx, sim) {
@@ -387,8 +405,7 @@
       if (!this.signalsVisible()) return;
       const W = this.map.getSize().x;
       const H = this.map.getSize().y;
-      for (const node of this.actualNodes || []) {
-        if (!node.hasSignal) continue;
+      for (const node of this.signalNodes) {
         const np = this._screenPoint(node);
         if (np.x < -24 || np.x > W + 24 || np.y < -24 || np.y > H + 24) continue;
         for (const inLink of node.incomingLinks) {
@@ -558,16 +575,18 @@
      * options: { selectedStreetId, hoverStreetId, hoverNodeId, showTraffic }
      */
     draw(sim, options) {
-      if (!sim) return;
+      if (!sim || this.surface.animating) return;
       this.setNetwork(sim);
       this._syncView();
       const ctx = this.ctx;
       const opt = options || {};
+      this.showFlow = opt.showTraffic !== false;
+      this._syncTrafficTiles();
 
       this._drawSelectedStreet(ctx, opt);
       this._drawClosedCorridors(ctx, sim);
-      if (opt.showTraffic !== false) this._drawFlowRibbons(ctx, sim);
-      this._drawCars(ctx, sim);
+      if (this.showFlow) this._drawFlowRibbons(ctx, sim);
+      if (this.carsVisible()) this._drawCars(ctx, sim, opt.timeOffset || 0);
       this._drawSignals(ctx, sim);
       this._drawClosureIcons(ctx, sim);
       this._drawSegmentIncidents(ctx, sim);
@@ -601,14 +620,8 @@
       let bestStreet = null;
       let bestD = Infinity;
       for (const link of this.links.values()) {
-        const pts = this._screenPolyline(link.points);
-        let localBest = Infinity;
-        for (let i = 1; i < pts.length; i += 1) {
-          const d = pointSegDist(point.x, point.y, pts[i - 1], pts[i]);
-          if (d < localBest) localBest = d;
-        }
-        const threshold = Math.max(8, link.roadWidth * this.pxPerMeter * 0.5 + 4);
-        if (localBest <= threshold && localBest < bestD) {
+        const localBest = this._linkDistance(link, point);
+        if (localBest < bestD) {
           bestD = localBest;
           bestStreet = link.streetId;
         }
@@ -624,19 +637,30 @@
       let bestD = Infinity;
       for (const link of this.links.values()) {
         if (!link.directionEnabled) continue;
-        const pts = this._screenPolyline(link.points);
-        let localBest = Infinity;
-        for (let i = 1; i < pts.length; i += 1) {
-          const d = pointSegDist(point.x, point.y, pts[i - 1], pts[i]);
-          if (d < localBest) localBest = d;
-        }
-        const threshold = Math.max(8, link.roadWidth * this.pxPerMeter * 0.5 + 4);
-        if (localBest <= threshold && localBest < bestD) {
+        const localBest = this._linkDistance(link, point);
+        if (localBest < bestD) {
           bestD = localBest;
           best = link;
         }
       }
       return best;
+    }
+
+    _linkDistance(link, point) {
+      const { minX, minY, maxX, maxY } = link._bb;
+      const a = this._screenPoint({ x: minX, y: minY });
+      const b = this._screenPoint({ x: maxX, y: maxY });
+      const threshold = Math.max(8, link.roadWidth * this.pxPerMeter * 0.5 + 4);
+      if (point.x < a.x - threshold || point.x > b.x + threshold ||
+          point.y < a.y - threshold || point.y > b.y + threshold) return Infinity;
+      let distance = Infinity;
+      let previous = this._screenPoint(link.points[0]);
+      for (let i = 1; i < link.points.length; i += 1) {
+        const next = this._screenPoint(link.points[i]);
+        distance = Math.min(distance, pointSegDist(point.x, point.y, previous, next));
+        previous = next;
+      }
+      return distance <= threshold ? distance : Infinity;
     }
 
     incidentMarkerAtPoint(point) {

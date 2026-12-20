@@ -12,6 +12,8 @@ const OUT = path.join(ROOT, '_site');
 // and node_modules stay in the repository but are never uploaded to the site.
 const RUNTIME_ENTRIES = [
   'index.html',
+  'simulator.html',
+  'home.css',
   'styles.css',
   'README.md',
   'js',

@@ -29,7 +29,9 @@
         zoomControl: true,
         attributionControl: false,
         minZoom: 10,
-        maxZoom: 14,
+        maxZoom: options.maxZoom || 14,
+        zoomSnap: options.zoomSnap || 1,
+        zoomDelta: options.zoomSnap || 1,
         preferCanvas: true,
       });
       const b = this.city.meta.bounds;
@@ -37,7 +39,8 @@
       this.map.setMaxBounds(this.bounds.pad(0.04));
       L.tileLayer('tiles/google-tehran/{z}/{x}_{y}.png', {
         minZoom: 10,
-        maxZoom: 14,
+        maxZoom: this.map.getMaxZoom(),
+        maxNativeZoom: 14,
         detectRetina: false,
         attribution: '&copy; Google Maps',
       }).addTo(this.map);
@@ -52,7 +55,9 @@
         properties: { area: district.area, name: district.name, id: district.id },
         geometry: district.geometry,
       }));
+      if (options.maxZoom > 14) this.map.createPane('districtPane');
       this.districtLayer = L.geoJSON({ type: 'FeatureCollection', features }, {
+        pane: options.maxZoom > 14 ? 'districtPane' : 'overlayPane',
         style: (feature) => this._style(feature),
         onEachFeature: (feature, layer) => {
           const area = feature.properties.area;
@@ -107,6 +112,15 @@
         this.map.removeLayer(this.speedOverlay);
       }
       return this.speedVisible;
+    }
+
+    /** خاموش‌کردن ناحیه‌بندی: فقط نقشه و لایهٔ ترافیک یکپارچه می‌ماند. */
+    setDistrictsVisible(visible) {
+      const show = Boolean(visible);
+      const has = this.map.hasLayer(this.districtLayer);
+      if (show && !has) this.map.addLayer(this.districtLayer);
+      if (!show && has) this.map.removeLayer(this.districtLayer);
+      if (!show) this.selectedArea = null;
     }
 
     invalidateSize() {

@@ -1,0 +1,490 @@
+/* ------------------------------------------------------------------
+   ترافیک تهران — صفحهٔ اول: نمای کلی شهر
+   ------------------------------------------------------------------ */
+.home-page {
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #e9ece4;
+  color: #1e2b25;
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+.homebar {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid rgba(33, 50, 40, 0.12);
+  background: rgba(252, 251, 247, 0.96);
+  box-shadow: 0 8px 26px -20px rgba(27, 38, 30, 0.45);
+}
+
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-brand-mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.home-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.home-brand-copy strong {
+  color: #1e2b25;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.home-brand-copy small {
+  color: #65746c;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.home-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid rgba(33, 50, 40, 0.12);
+  border-radius: 999px;
+  background: #fffefa;
+  color: #536159;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.home-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2e9f70;
+  box-shadow: 0 0 0 4px rgba(46, 159, 112, 0.12);
+}
+
+.home-sim-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid rgba(33, 50, 40, 0.18);
+  border-radius: 10px;
+  background: #fffefa;
+  color: #23352c;
+  font-size: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-sim-link:hover {
+  border-color: rgba(15, 98, 78, 0.35);
+  background: #eaf4ee;
+  color: #0c5b47;
+}
+
+.home-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  min-height: 0;
+}
+
+.home-map-wrap {
+  position: relative;
+  min-height: 0;
+  background: #dde4da;
+}
+
+.home-map {
+  position: absolute;
+  inset: 0;
+  background: #dde4da;
+}
+
+.home-map-caption {
+  position: absolute;
+  z-index: 500;
+  top: 18px;
+  right: 18px;
+  max-width: 430px;
+  padding: 13px 15px 12px;
+  border: 1px solid rgba(33, 50, 40, 0.12);
+  border-radius: 15px;
+  background: rgba(255, 254, 250, 0.93);
+  box-shadow: 0 14px 28px -20px rgba(20, 32, 24, 0.45);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.home-map-caption h1 {
+  margin: 0 0 4px;
+  color: #1b2b22;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.home-map-caption p {
+  margin: 0;
+  color: #5f6f65;
+  font-size: 10px;
+  line-height: 1.95;
+}
+
+.home-map-tools {
+  position: absolute;
+  z-index: 520;
+  top: 160px;
+  right: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 300px;
+}
+
+.home-map-tools button {
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid rgba(33, 50, 40, 0.16);
+  border-radius: 9px;
+  background: rgba(255, 254, 250, 0.95);
+  color: #263a2f;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-map-tools button[aria-pressed="true"] {
+  border-color: rgba(18, 108, 84, 0.35);
+  background: #e3f1e8;
+  color: #0d5b46;
+}
+
+.home-map-tools button:hover {
+  border-color: rgba(18, 108, 84, 0.4);
+}
+
+.home-map-legend {
+  position: absolute;
+  z-index: 500;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: calc(100% - 36px);
+  padding: 7px 10px;
+  border: 1px solid rgba(33, 50, 40, 0.13);
+  border-radius: 11px;
+  background: rgba(255, 254, 250, 0.94);
+  color: #4f6157;
+  font-size: 8.5px;
+  line-height: 1.8;
+  pointer-events: none;
+}
+
+.home-legend-gradient {
+  width: 48px;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #207a5a, #d4a22b 55%, #b83c32);
+}
+
+.home-snapshot {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid rgba(33, 50, 40, 0.15);
+  color: #7b8a80;
+}
+
+.home-side {
+  min-height: 0;
+  padding: 22px 22px 20px;
+  overflow: auto;
+  border-inline-start: 1px solid rgba(33, 50, 40, 0.12);
+  background: #fbfaf6;
+}
+
+.home-kicker {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #1a7c61;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.home-intro h2 {
+  margin: 0 0 7px;
+  color: #1d2c24;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.7;
+}
+
+.home-intro p {
+  margin: 0 0 13px;
+  color: #5c6d63;
+  font-size: 10.5px;
+  line-height: 2.05;
+}
+
+.home-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 17px;
+}
+
+.home-stat {
+  padding: 8px 9px;
+  border: 1px solid rgba(33, 50, 40, 0.1);
+  border-radius: 10px;
+  background: #fffefa;
+}
+
+.home-stat b {
+  display: block;
+  color: #1e3227;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.home-stat span {
+  display: block;
+  color: #748279;
+  font-size: 8px;
+  line-height: 1.8;
+}
+
+.home-district {
+  padding: 14px 14px 15px;
+  border: 1px solid rgba(33, 50, 40, 0.12);
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 12px 30px -24px rgba(20, 32, 24, 0.4);
+}
+
+.home-hint {
+  margin: 0;
+  color: #66766c;
+  font-size: 10px;
+  line-height: 2;
+}
+
+.home-district h3 {
+  margin: 2px 0 8px;
+  color: #1a2b21;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.home-facts {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 11px;
+  color: #56675c;
+  font-size: 9.5px;
+  line-height: 1.95;
+}
+
+.home-facts b {
+  color: #1e3227;
+}
+
+.home-facts .home-fact-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dashed rgba(33, 50, 40, 0.08);
+}
+
+.home-facts .home-fact-pair:last-child {
+  border-bottom: 0;
+}
+
+.home-fact-pair strong {
+  color: #24573e;
+  font-weight: 700;
+}
+
+.home-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 5px 14px;
+  border-radius: 10px;
+  background: #1e5f49;
+  color: #fffefa;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -12px rgba(19, 76, 56, 0.65);
+}
+
+.home-enter-btn:hover {
+  background: #164b39;
+}
+
+.home-center-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 12px;
+  border: 1px solid rgba(22, 91, 69, 0.24);
+  border-radius: 11px;
+  background: #eaf4ee;
+  color: #0d5a45;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-center-btn:hover {
+  background: #dceee3;
+}
+
+.home-note {
+  margin: 11px 0 0;
+  color: #7b8a80;
+  font-size: 8.5px;
+  line-height: 2;
+}
+
+.home-page .leaflet-control-zoom {
+  margin-inline-end: 18px;
+  margin-bottom: 66px !important;
+}
+
+.home-page .city-district-label {
+  font-size: 12px;
+}
+
+.home-map .leaflet-district-pane {
+  z-index: 390;
+  transition: opacity 180ms ease;
+}
+
+.home-map.has-vehicle-detail .leaflet-district-pane {
+  opacity: 0.22;
+}
+
+.home-map.has-vehicle-detail .city-district-label {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-map .leaflet-district-pane { transition: none; }
+}
+
+@media (max-width: 900px) {
+  .home-page {
+    overflow: auto;
+  }
+
+  .home-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(58vh, 640px) auto;
+  }
+
+  .home-side {
+    border-inline-start: 0;
+    border-top: 1px solid rgba(33, 50, 40, 0.12);
+  }
+
+  .home-map-caption {
+    max-width: min(340px, calc(100% - 70px));
+    padding: 10px 12px;
+  }
+
+  .home-map-caption h1 {
+    font-size: 17px;
+  }
+
+  .home-map-tools {
+    top: 140px;
+    right: 12px;
+    max-width: calc(100% - 24px);
+  }
+
+  .home-live {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .homebar {
+    min-height: 60px;
+    padding: 7px 12px;
+  }
+
+  .home-brand-copy strong {
+    font-size: 17px;
+  }
+
+  .home-brand-copy small {
+    font-size: 8.5px;
+  }
+
+  .home-sim-link {
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  .home-map-caption {
+    top: 8px;
+    right: 8px;
+    max-width: calc(100% - 76px);
+  }
+
+  .home-map-caption p {
+    display: none;
+  }
+
+  .home-map-tools {
+    top: 85px;
+    right: 8px;
+    max-width: calc(100% - 64px);
+  }
+
+  .home-map-legend {
+    right: 8px;
+    bottom: 8px;
+    font-size: 8px;
+  }
+
+  .home-side {
+    padding: 17px 16px 20px;
+  }
+}

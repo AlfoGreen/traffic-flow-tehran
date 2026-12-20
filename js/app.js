@@ -11,7 +11,7 @@
   const CITY_TRAFFIC = window.TEHRAN_TRAFFIC;
   const CityMacro = window.CityMacro;
   const DISTRICT_NETWORKS = window.DISTRICT_NETWORKS || { areas: {} };
-  const ACTIVE_DISTRICT = Number(window.ACTIVE_DISTRICT) || 0;
+  let ACTIVE_DISTRICT = Number(window.ACTIVE_DISTRICT) || 0;
   if (!TS || !MR || !SS || !CITY || !CityMacro) throw new Error('فایل‌های داده یا موتور بارگذاری نشده‌اند.');
 
   const $ = (id) => document.getElementById(id);
@@ -193,6 +193,8 @@
     chart: null,
     chartRefs: null,
     renderer: null,
+    viewportTraffic: null,
+    trafficEpoch: 0,
     accumulator: 0,
     lastTs: 0,
     lastUiTs: 0,
@@ -219,17 +221,22 @@
     return (1404 + minutes * 13 + state.nonce * 9973) >>> 0;
   }
 
-  function buildSimAt(hour, warmupSeconds) {
-    const warmup = warmupSeconds === undefined ? 180 : warmupSeconds;
-    const sim = new TS.TrafficSimulation({
+  function createSimulation(engine, hour, warmup, streetLimits) {
+    const sim = new engine.TrafficSimulation({
       seed: scenarioSeed(hour),
       cycleSeconds: params.cycleSeconds,
       mainGreenShare: params.mainGreenShare,
       demandFactor: params.demandFactor,
-      streetLimits: state.streetLimits,
+      streetLimits,
     });
     sim.setStartSeconds(hour * 3600 - warmup);
-    sim.warmup(warmup);
+    return sim;
+  }
+
+  function buildSimAt(hour, warmup) {
+    const sim = createSimulation(TS, hour, warmup, state.streetLimits);
+    // گام درشت‌تر فقط برای warmup (شبیه‌ساز اصلی همان dt=0.05 را ادامه می‌دهد).
+    sim.warmup(warmup, 0.1);
     sim.rebaseCounters();
     return sim;
   }
@@ -259,7 +266,11 @@
     const target = TS.mod(Number(hour) || 0, 24);
     state.previewHour = null;
     state.impact = null;
-    state.sim = buildSimAt(target, opts.warmup === undefined ? 180 : opts.warmup);
+    state.sim = opts.preparedSim || buildSimAt(target, opts.warmup === undefined ? 180 : opts.warmup);
+    if (state.viewportTraffic) {
+      if (!opts.keepViewportTraffic) state.trafficEpoch += 1;
+      state.viewportTraffic.setSimulation({ area: ACTIVE_DISTRICT, hour: target, epoch: state.trafficEpoch });
+    }
     state.scenarioManager = new SS.ScenarioManager(state.sim);
     state.scenarioManager.subscribe(onScenarioManagerEvent);
     state.lastScenarioSecond = -1;
@@ -300,6 +311,7 @@
       mainGreenShare: params.mainGreenShare,
       demandFactor: params.demandFactor,
     });
+    state.viewportTraffic?.setSimulation({ demand: params.demandFactor });
   }
 
   function setRangeFill(input) {
@@ -946,6 +958,7 @@
       hoverStreetId: state.hoverStreetId,
       selectedStreetId: state.selectedStreetId,
       showTraffic: state.showTraffic,
+      timeOffset: state.running ? state.accumulator : 0,
     });
   }
 
@@ -1065,8 +1078,8 @@
       }
     }
 
-    // رندر حداکثر ۳۰ فریم بر ثانیه؛ گام‌های شبیه‌سازی از این محدودیت جدا می‌مانند.
-    if (!state.lastDrawTs || now - state.lastDrawTs >= 33) {
+    const drawInterval = state.renderer.carsVisible() ? 15 : 32;
+    if (!state.lastDrawTs || now - state.lastDrawTs >= drawInterval) {
       state.lastDrawTs = now;
       drawNow();
     }
@@ -1081,12 +1094,14 @@
 
   function setRunning(running) {
     state.running = Boolean(running);
+    state.viewportTraffic?.setSimulation({ running: state.running });
     state.lastUiTs = 0;
     updateStatusPill();
   }
 
   function setSpeed(speed) {
     state.speed = Number(speed) || 1;
+    state.viewportTraffic?.setSimulation({ speed: state.speed });
     el.simSpeedSelect.value = String(state.speed);
     state.lastUiTs = 0;
   }
@@ -1514,6 +1529,10 @@
       const area = Number(el.cityEnterMicroBtn.dataset.area || state.cityDistrictArea);
       if (!area) return;
       closeCityDialog();
+      if (ACTIVE_DISTRICT) {
+        switchDistrictInPlace(area);
+        return;
+      }
       const query = new URLSearchParams({ district: String(area) });
       if (ACTIVE_DISTRICT || params.demandFactor !== 1) query.set('dm', String(params.demandFactor));
       window.location.search = '?' + query.toString();
@@ -1637,6 +1656,7 @@
 
     // نقشهٔ Leaflet
     const map = state.renderer.map;
+    map.on('move zoom', () => { state.lastDrawTs = 0; });
     map.on('mousemove', onMapPointerMove);
     map.on('mouseout', () => {
       hideTooltip();
@@ -1725,28 +1745,139 @@
     return found ? found.area : null;
   }
 
+  const districtDataCache = new Map();
+  if (ACTIVE_DISTRICT && window.REAL_NETWORK) districtDataCache.set(ACTIVE_DISTRICT, window.REAL_NETWORK);
+
+  function loadDistrictNetwork(area) {
+    if (districtDataCache.has(area)) return Promise.resolve(districtDataCache.get(area));
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'js/districts/area-' + area + '.js';
+      script.async = true;
+      script.onload = () => {
+        script.remove();
+        const data = window.REAL_NETWORK;
+        if (data && data.meta && Number(data.meta.area) === area) {
+          districtDataCache.set(area, data);
+          resolve(data);
+        } else {
+          reject(new Error('دادهٔ شبکهٔ منطقهٔ ' + area + ' معتبر نیست.'));
+        }
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('بارگیری شبکهٔ منطقهٔ ' + area + ' ممکن نشد.'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  function applyDistrictBranding() {
+    if (!ACTIVE_DISTRICT) return;
+    const activeInfo = CITY.districts.find((item) => item.area === ACTIVE_DISTRICT);
+    if (!activeInfo) return;
+    document.title = 'ترافیک ' + activeInfo.name + ' — شبیه‌سازی خرد تهران';
+    const strong = document.querySelector('.brand-copy strong');
+    const small = document.querySelector('.brand-copy small');
+    if (strong) strong.textContent = 'ترافیک ' + activeInfo.name;
+    if (small) small.textContent = 'جریان پیوسته · با جابه‌جایی نقشه منطقه عوض می‌شود';
+    const live = document.getElementById('headerStatusText');
+    if (live) live.textContent = 'زنده · ' + activeInfo.name;
+  }
+
+  function defaultDistrictStreetId() {
+    return TS.STREET_BY_ID.asadabadi
+      ? 'asadabadi'
+      : ((TS.STREETS.slice().sort((a, b) => b.lengthM - a.lengthM)[0] || {}).id || null);
+  }
+
+  async function switchDistrictInPlace(area, followMap = false) {
+    if (!area || area === ACTIVE_DISTRICT || state.autoSwitching) return;
+    if (!DISTRICT_NETWORKS.areas || !DISTRICT_NETWORKS.areas[String(area)]) return;
+    state.autoSwitching = true;
+    const activeInfo = CITY.districts.find((item) => item.area === area);
+    showToast('در حال بارگذاری جریان ' + (activeInfo ? activeInfo.name : 'منطقهٔ جدید') + '…');
+    const map = state.renderer.map;
+    const currentArea = () => {
+      const center = map.getCenter();
+      return districtAtPoint(center.lat, center.lng);
+    };
+    const warmupChannel = new MessageChannel();
+    try {
+      const data = await loadDistrictNetwork(area);
+      if (followMap && currentArea() !== area) return;
+      const hour = state.previewHour ?? state.sim.hour;
+      const warmup = 45;
+      const engine = TS.createForNetwork(data);
+      const next = createSimulation(engine, hour, warmup, engine.DEFAULT_STREET_LIMITS);
+      for (let steps = 0; steps < warmup * 10;) {
+        await new Promise((resolve) => {
+          warmupChannel.port1.onmessage = resolve;
+          warmupChannel.port2.postMessage(null);
+        });
+        if (followMap && currentArea() !== area) return;
+        const deadline = performance.now() + 8;
+        do {
+          next.step(0.1);
+          steps += 1;
+        } while (steps < warmup * 10 && performance.now() < deadline);
+      }
+      const targetHour = state.previewHour ?? state.sim.hour;
+      next.setStartSeconds(targetHour * 3600 - next.time);
+      next.applyConfig(params);
+      next.rebaseCounters();
+      TS.switchNetwork(data, null);
+      window.REAL_NETWORK = data;
+      ACTIVE_DISTRICT = area;
+      window.ACTIVE_DISTRICT = area;
+      state.cityDistrictArea = null;
+      state.streetLimits = Object.assign({}, TS.DEFAULT_STREET_LIMITS);
+      state.selectedStreetId = defaultDistrictStreetId();
+      state.searchQuery = '';
+      if (el.streetSearch) el.streetSearch.value = '';
+      state.nonce += 1;
+      buildStreetList();
+      state.renderer.networkData = TS.REAL_NETWORK;
+      applyDistrictBranding();
+      state.lastUiTs = 0;
+      jumpToHour(targetHour, { preparedSim: next, keepViewportTraffic: true });
+      if (!followMap) map.panTo(data.meta.center, { animate: false });
+      updateUi(true);
+      const center = state.renderer.map.getCenter();
+      const query = new URLSearchParams();
+      query.set('district', String(area));
+      query.set('lat', center.lat.toFixed(6));
+      query.set('lng', center.lng.toFixed(6));
+      query.set('z', state.renderer.map.getZoom().toFixed(2));
+      query.set('dm', String(params.demandFactor));
+      window.history.replaceState(null, '', '?' + query.toString());
+      showToast('جریان ترافیک ' + (activeInfo ? activeInfo.name : 'منطقه') + ' بارگذاری شد.');
+    } catch (error) {
+      console.error(error);
+      showToast('بارگیری جریان منطقه ممکن نشد؛ دوباره امتحان کن.');
+    } finally {
+      warmupChannel.port1.close();
+      warmupChannel.port2.close();
+      state.autoSwitching = false;
+      if (followMap && currentArea() !== area) scheduleDistrictSwitch();
+    }
+  }
+
+  let districtSwitchTimer = 0;
+  function scheduleDistrictSwitch() {
+    window.clearTimeout(districtSwitchTimer);
+    districtSwitchTimer = window.setTimeout(() => {
+      if (state.autoSwitching) return;
+      const center = state.renderer.map.getCenter();
+      const area = districtAtPoint(center.lat, center.lng);
+      if (area && area !== ACTIVE_DISTRICT) switchDistrictInPlace(area, true);
+    }, 350);
+  }
+
   function initAutoDistrictSwitching() {
     if (!ACTIVE_DISTRICT || !state.renderer) return;
-    let timer = 0;
     const map = state.renderer.map;
-    map.on('moveend', () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (state.autoSwitching) return;
-        const center = map.getCenter();
-        const area = districtAtPoint(center.lat, center.lng);
-        if (!area || area === ACTIVE_DISTRICT) return;
-        if (!DISTRICT_NETWORKS.areas || !DISTRICT_NETWORKS.areas[String(area)]) return;
-        state.autoSwitching = true;
-        const query = new URLSearchParams();
-        query.set('district', String(area));
-        query.set('lat', center.lat.toFixed(6));
-        query.set('lng', center.lng.toFixed(6));
-        query.set('z', map.getZoom().toFixed(2));
-        query.set('dm', String(params.demandFactor));
-        window.location.search = '?' + query.toString();
-      }, 550);
-    });
+    map.on('moveend', scheduleDistrictSwitch);
   }
 
   // ---------------------------------------------------------------
@@ -1783,25 +1914,19 @@
         showToast('بارگیری نقشهٔ پایه ممکن نشد؛ لایهٔ شبیه‌سازی فعال است.');
       },
     });
+    if (ACTIVE_DISTRICT) {
+      state.viewportTraffic = new window.ViewportTraffic(state.renderer.map, CITY.districts, {
+        area: ACTIVE_DISTRICT, demand: params.demandFactor, speed: state.speed,
+      });
+    }
     buildStreetList();
     buildImpactRows();
     updateGoogleLegendNote();
     state.initialized = true;
 
-    if (ACTIVE_DISTRICT) {
-      const activeInfo = CITY.districts.find((item) => item.area === ACTIVE_DISTRICT);
-      if (activeInfo) {
-        document.title = 'ترافیک ' + activeInfo.name + ' — شبیه‌سازی خرد تهران';
-        const strong = document.querySelector('.brand-copy strong');
-        const small = document.querySelector('.brand-copy small');
-        if (strong) strong.textContent = 'ترافیک ' + activeInfo.name;
-        if (small) small.textContent = 'جریان پیوسته · با جابه‌جایی نقشه منطقه عوض می‌شود';
-        const live = document.getElementById('headerStatusText');
-        if (live) live.textContent = 'زنده · ' + activeInfo.name;
-      }
-    }
+    applyDistrictBranding();
 
-    jumpToHour(18, { warmup: 180 });
+    jumpToHour(18, { warmup: ACTIVE_DISTRICT ? 90 : 180 });
     setRunning(true);
     setSpeed(4);
     updateFullscreenButton();

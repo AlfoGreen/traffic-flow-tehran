@@ -15,7 +15,8 @@ const shotsDir = fileURLToPath(new URL('../.shots/', import.meta.url));
 await mkdir(shotsDir, { recursive: true });
 
 const PORT = Number(process.env.E2E_PORT) || 5187;
-const BASE = `http://127.0.0.1:${PORT}/`;
+const BASE = `http://127.0.0.1:${PORT}/simulator.html`;
+const HOME = `http://127.0.0.1:${PORT}/`;
 
 function findBrowser() {
   const candidates = [
@@ -72,7 +73,13 @@ try {
   const errors = [];
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(`console: ${msg.text()}`); });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-  page.on('requestfailed', (req) => errors.push(`requestfailed: ${req.url()}`));
+  page.on('requestfailed', (req) => {
+    const reason = req.failure()?.errorText || '';
+    // Leaflet cancels stale tile PNG requests during zoom/pan and in-place
+    // district switches. Missing tiles are 404 responses, not ERR_ABORTED.
+    if (reason === 'net::ERR_ABORTED' && /\/tiles\/.*\.png$/.test(req.url())) return;
+    errors.push(`requestfailed: ${req.url()} (${reason})`);
+  });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.trafficDemo && window.trafficDemo.state.sim && window.trafficDemo.state.renderer);
@@ -162,6 +169,94 @@ try {
     assert.ok(point, 'نقطهٔ قابل‌هاور برای هیچ چهارراهی پیدا نشد');
     return point;
   }
+
+  check('صفحهٔ اول نمای کلی ترافیک تهران است، نه یوسف‌آباد', async () => {
+    const homeErrors = [];
+    const onPageError = (error) => homeErrors.push(error.message);
+    const onConsole = (message) => { if (message.type() === 'error') homeErrors.push(message.text()); };
+    page.on('pageerror', onPageError);
+    page.on('console', onConsole);
+    await page.goto(HOME, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.tehranHome && window.tehranHome.macro);
+    await page.waitForTimeout(300);
+    const info = await page.evaluate(() => {
+      const h = window.tehranHome;
+      return {
+        title: document.title,
+        brand: document.querySelector('.home-brand-copy strong').textContent,
+        zoom: h.macro.map.getZoom(),
+        districts: window.TEHRAN_CITY.districts.length,
+        labels: document.querySelectorAll('.city-district-label').length,
+        tiles: Array.from(document.querySelectorAll('#homeMap .leaflet-tile')).map((img) => img.src),
+        stats: document.querySelectorAll('#homeStats .home-stat').length,
+        trafficVisible: h.macro.map.hasLayer(h.state.trafficLayer),
+        snapshot: document.getElementById('homeSnapshotTime').textContent,
+      };
+    });
+    assert.ok(info.title.includes('ترافیک تهران'));
+    assert.ok(!info.title.includes('یوسف‌آباد'));
+    assert.equal(info.brand, 'ترافیک تهران');
+    assert.ok(info.zoom >= 10 && info.zoom <= 13, `zoom=${info.zoom}`);
+    assert.equal(info.districts, 22);
+    assert.equal(info.labels, 22);
+    assert.ok(info.tiles.some((url) => url.includes('/tiles/google-tehran/')));
+    assert.ok(info.tiles.some((url) => url.includes('/google-traffic-city/14/')));
+    assert.ok(info.stats >= 4);
+    assert.equal(info.trafficVisible, true);
+    assert.ok(info.snapshot.includes('اسنپ‌شات'));
+
+    await page.evaluate(() => window.tehranHome.showDistrict(6));
+    const district = await page.evaluate(() => ({
+      visible: !document.getElementById('homeDistrictInfo').hidden,
+      name: document.getElementById('homeDistrictName').textContent,
+      facts: document.getElementById('homeDistrictFacts').innerText,
+      href: document.getElementById('homeEnterBtn').href,
+    }));
+    assert.equal(district.visible, true);
+    assert.equal(district.name, 'منطقه ۶');
+    assert.ok(district.facts.includes('شاخص ترافیک Google'));
+    assert.ok(district.facts.includes('شبکهٔ خرد'));
+    assert.ok(district.href.endsWith('/simulator.html?district=6'));
+    // گزینهٔ حذف کامل ناحیه‌بندی: فقط نقشه و لایهٔ ترافیک یکپارچه می‌ماند.
+    await page.locator('#homeZonesBtn').click();
+    await page.waitForTimeout(150);
+    const unified = await page.evaluate(() => ({
+      pressed: document.getElementById('homeZonesBtn').getAttribute('aria-pressed'),
+      districtLayerVisible: window.tehranHome.macro.map.hasLayer(window.tehranHome.macro.districtLayer),
+      infoHidden: document.getElementById('homeDistrictInfo').hidden,
+      hint: document.getElementById('homeHint').textContent,
+    }));
+    assert.equal(unified.pressed, 'false');
+    assert.equal(unified.districtLayerVisible, false);
+    assert.equal(unified.infoHidden, true);
+    assert.ok(unified.hint.includes('یکپارچه'));
+    await page.locator('#homeZonesBtn').click();
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('#homeZonesBtn').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => window.tehranHome.macro.map.hasLayer(window.tehranHome.macro.districtLayer)), true);
+    const zoomedOut = await page.evaluate(() => {
+      const { map, viewportTraffic } = window.tehranHome.state;
+      const overviewZoom = map.getZoom();
+      const drawsCars = viewportTraffic.painted;
+      map.setView([35.728, 51.411], 16, { animate: false });
+      return { drawsCars, overviewZoom };
+    });
+    assert.ok(!zoomedOut.drawsCars);
+    await page.waitForFunction(() => {
+      const { viewportTraffic } = window.tehranHome.state;
+      const areasWithCars = [...viewportTraffic.frames.values()].filter((frame) => frame.cars.length > 0);
+      return viewportTraffic.painted && areasWithCars.length > 1;
+    }, null, { timeout: 30000 });
+    await page.evaluate((zoom) => window.tehranHome.state.map.setZoom(zoom, { animate: false }), zoomedOut.overviewZoom);
+    await page.waitForFunction(() => !window.tehranHome.state.viewportTraffic.painted);
+    assert.equal(await page.evaluate(() => window.tehranHome.state.map.hasLayer(window.tehranHome.state.trafficLayer)), true);
+    assert.deepEqual(homeErrors, []);
+    page.off('pageerror', onPageError);
+    page.off('console', onConsole);
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.trafficDemo && window.trafficDemo.state.sim && window.trafficDemo.state.renderer);
+    await page.waitForTimeout(500);
+  });
 
   check('عنوان، جهت و ساختار RTL صفحه درست است', async () => {
     assert.equal(await page.title(), 'ترافیک یوسف‌آباد · نقشهٔ زندهٔ محله');
@@ -461,9 +556,13 @@ try {
     const overview = await page.evaluate(() => ({
       zoom: window.trafficDemo.state.renderer.map.getZoom(),
       signalsVisible: window.trafficDemo.state.renderer.signalsVisible(),
+      carsVisible: window.trafficDemo.state.renderer.carsVisible(),
+      trafficTiles: window.trafficDemo.state.renderer.map.hasLayer(window.trafficDemo.state.renderer.googleTrafficLayer),
     }));
     assert.ok(overview.zoom < 15);
     assert.equal(overview.signalsVisible, false, 'در نمای کلی چراغ‌ها نباید کل نقشه را بپوشانند');
+    assert.equal(overview.carsVisible, false);
+    assert.equal(overview.trafficTiles, true);
     // zoom و pan: لایهٔ شبیه‌سازی (خودروها و چراغ‌ها) باید روی همان مختصات جغرافیایی بماند.
     await page.evaluate(() => {
       const r = window.trafficDemo.state.renderer;
@@ -491,15 +590,17 @@ try {
     assert.equal(aligned.signalsVisible, true, 'پس از نزدیک‌شدن، چراغ‌های همان محدوده باید نمایش داده شوند');
     assert.ok(aligned.maxDiff < 2.2, `انحراف لایهٔ شبیه‌سازی پس از zoom/pan: ${aligned.maxDiff}px`);
     // جریان پیوسته: با بردن مرکز دید به منطقهٔ همسایه (۵)، منطقهٔ جدید خودکار و با حفظ زوم بارگذاری می‌شود.
+    await page.evaluate(() => { window.__inPlaceSwitchMarker = 'same-document'; });
     await Promise.all([
       page.waitForURL(/district=5/, { timeout: 120000 }),
       page.evaluate(() => window.trafficDemo.state.renderer.map.setView([35.76102997137936, 51.30127808529582], 15, { animate: false })),
     ]);
-    await page.waitForFunction(() => window.trafficDemo && window.trafficDemo.state.initialized && window.ACTIVE_DISTRICT === 5, null, { timeout: 120000 });
+    await page.waitForFunction(() => window.trafficDemo && window.trafficDemo.state.initialized && window.ACTIVE_DISTRICT === 5 && window.trafficDemo.state.sim.summary().streets === 2927, null, { timeout: 120000 });
     await page.waitForTimeout(200);
     const switched = await page.evaluate(() => ({
       district: window.ACTIVE_DISTRICT,
       streets: window.trafficDemo.state.sim.summary().streets,
+      sameDocument: window.__inPlaceSwitchMarker === 'same-document',
       factor: window.trafficDemo.state.sim.config.demandFactor,
       zoom: window.trafficDemo.state.renderer.map.getZoom(),
       lat: window.trafficDemo.state.renderer.map.getCenter().lat,
@@ -508,6 +609,7 @@ try {
     }));
     assert.equal(switched.district, 5);
     assert.equal(switched.streets, 2927);
+    assert.equal(switched.sameDocument, true, 'تغییر منطقه باید بدون ریلود صفحه انجام شود');
     assert.equal(switched.zoom, 15);
     assert.ok(Math.abs(switched.lat - 35.76103) < 0.001 && Math.abs(switched.lng - 51.301278) < 0.001);
     assert.equal(switched.factor, 2, 'تقاضای بیشتر (۲۰۰٪) باید در جابه‌جایی خودکار حفظ شود');
