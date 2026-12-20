@@ -26,7 +26,6 @@
     );
   } else {
     root.TrafficSim = factory(root, root.REAL_NETWORK, root.GOOGLE_TRAFFIC || null);
-    root.TrafficSim.createForNetwork = (network) => factory(root, network, null);
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, REAL_NETWORK, GOOGLE_TRAFFIC) {
   'use strict';
@@ -77,16 +76,16 @@
     };
   }
 
-  const STREETS = REAL_NETWORK.streets.slice();
+  const STREETS = REAL_NETWORK.streets;
   const STREET_BY_ID = Object.fromEntries(STREETS.map((street) => [street.id, street]));
   const DEFAULT_STREET_LIMITS = Object.fromEntries(
     STREETS.map((street) => [street.id, street.defaultLimitKmh])
   );
 
   // تصویر استوانه‌ای محلی: x به سمت شرق و y به سمت جنوب، بر حسب متر
-  const ORIGIN = REAL_NETWORK.meta.center.slice();
+  const ORIGIN = REAL_NETWORK.meta.center;
   const METERS_PER_DEG_LAT = 110540;
-  let METERS_PER_DEG_LON = 111320 * Math.cos((ORIGIN[0] * Math.PI) / 180);
+  const METERS_PER_DEG_LON = 111320 * Math.cos((ORIGIN[0] * Math.PI) / 180);
 
   function geoToLocal(lat, lon) {
     return {
@@ -1594,50 +1593,7 @@
     }
   }
 
-  let API = null;
-  /**
-   * جابه‌جایی درجا بین شبکه‌های منطقه‌ای (بدون بارگذاری دوبارهٔ صفحه).
-   * آرایه‌ها/‌نگاشت‌های صادرشده عمداً در جای خود تغییر می‌کنند تا ارجاع‌های
-   * app.js و map-renderer.js همچنان معتبر بمانند.
-   */
-  function switchNetwork(networkData, googleData) {
-    if (!networkData || !networkData.streets || !networkData.meta || !networkData.meta.center) return false;
-    REAL_NETWORK = networkData;
-    GOOGLE_TRAFFIC = googleData || null;
-    STREETS.length = 0;
-    for (const street of networkData.streets) STREETS.push(street);
-    for (const key of Object.keys(STREET_BY_ID)) delete STREET_BY_ID[key];
-    for (const street of networkData.streets) STREET_BY_ID[street.id] = street;
-    for (const key of Object.keys(DEFAULT_STREET_LIMITS)) delete DEFAULT_STREET_LIMITS[key];
-    for (const street of networkData.streets) DEFAULT_STREET_LIMITS[street.id] = street.defaultLimitKmh;
-    ORIGIN.length = 0;
-    ORIGIN.push(networkData.meta.center[0], networkData.meta.center[1]);
-    METERS_PER_DEG_LON = 111320 * Math.cos((ORIGIN[0] * Math.PI) / 180);
-    for (const key of Object.keys(STREET_CLASSES)) delete STREET_CLASSES[key];
-    for (const key of Object.keys(networkData.roadClasses || {})) {
-      const raw = networkData.roadClasses[key];
-      STREET_CLASSES[key] = {
-        key,
-        label: raw.label,
-        shortLabel: raw.shortLabel,
-        rank: raw.rank,
-        width: raw.widthM,
-        laneOffset: raw.laneOffsetM,
-        gateWeight: raw.gateWeight,
-        nodeRadius: raw.nodeRadiusM,
-        casing: raw.casingM,
-        color: raw.color,
-      };
-    }
-    if (API) {
-      API.REAL_NETWORK = networkData;
-      API.GOOGLE_TRAFFIC = GOOGLE_TRAFFIC;
-    }
-    return true;
-  }
-
-  API = {
-    switchNetwork,
+  return {
     TrafficSimulation,
     REAL_NETWORK,
     GOOGLE_TRAFFIC,
@@ -1667,5 +1623,4 @@
     splitGreen,
     signalForAxis,
   };
-  return API;
 });
