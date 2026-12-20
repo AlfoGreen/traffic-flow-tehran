@@ -1,0 +1,32 @@
+{
+  "ways": 23241,
+  "totalLengthKm": 6140.9,
+  "taggedLengthKm": 5052.2,
+  "maxspeedCoverage": 0.823,
+  "classes": {
+    "tertiary": 6760,
+    "secondary": 5338,
+    "trunk_link": 2238,
+    "trunk": 2140,
+    "primary": 2768,
+    "secondary_link": 1577,
+    "tertiary_link": 1137,
+    "primary_link": 1007,
+    "motorway_link": 126,
+    "motorway": 150
+  },
+  "speedHistogram": {
+    "20": 72,
+    "30": 2359,
+    "40": 5356,
+    "50": 4932,
+    "60": 1666,
+    "70": 207,
+    "80": 1091,
+    "90": 359,
+    "100": 47,
+    "110": 5,
+    "120": 49
+  },
+  "namedStreets": 3028
+}

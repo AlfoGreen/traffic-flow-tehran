@@ -1,0 +1,23 @@
+{
+  "name": "tehran-neighborhood-traffic",
+  "version": "0.8.0",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "description": "دموی شبیه‌سازی ترافیک چندمقیاسی تهران: ۲۲ منطقه، شبیه‌سازی خرد تمام‌خیابانی، سناریوهای روی‌نقشه‌ای و برخورد خودکار خودروهای در حال حرکت",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e.mjs",
+    "build:pages": "node tools/build_pages.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/vazirmatn": "^5.3.1",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  }
+}
