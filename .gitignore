@@ -1,0 +1,10 @@
+node_modules/
+.shots/
+.hf_cache/
+__pycache__/
+*.log
+.idea/
+_site/
+
+# Generated static-site staging + GitHub Pages repo
+deployment/

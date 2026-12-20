@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "source": "Google Maps traffic layer — citywide raster snapshot (zoom 14)",
+    "fetchedAtUTC": "2026-12-19T14:50:57Z",
+    "zoom": 14,
+    "matchingRadiusPx": 2,
+    "apiKeyUsed": false,
+    "totalSamples": 55137,
+    "totalColoredSamples": 37966,
+    "coverage": 0.689,
+    "method": "نمونه‌برداری رنگ لایهٔ ترافیک Google در امتداد راه‌های major؛ شاخص ۱۰۰=روان‌تر، ۱۶=سنگین‌تر (تقریبی).",
+    "notes": "پوشش ترافیک Google برای همهٔ معابر یکسان نیست؛ شاخص هر منطقه از همان نمونه‌های رنگی محاسبه شده است."
+  },
+  "districts": {
+    "1": {
+      "samples": 3893,
+      "hits": 2449,
+      "coverage": 0.629,
+      "avgFactor": 0.676,
+      "index": 68,
+      "colors": {
+        "green": 1285,
+        "red": 486,
+        "darkred": 243,
+        "yellow": 385,
+        "orange": 50
+      }
+    },
+    "2": {
+      "samples": 5251,
+      "hits": 4151,
+      "coverage": 0.791,
+      "avgFactor": 0.696,
+      "index": 70,
+      "colors": {
+        "yellow": 547,
+        "green": 2343,
+        "red": 875,
+        "darkred": 314,
+        "orange": 72
+      }
+    },
+    "3": {
+      "samples": 3353,
+      "hits": 2748,
+      "coverage": 0.82,
+      "avgFactor": 0.554,
+      "index": 55,
+      "colors": {
+        "orange": 83,
+        "yellow": 293,
+        "green": 1048,
+        "darkred": 501,
+        "red": 823
+      }
+    },
+    "4": {
+      "samples": 4800,
+      "hits": 3330,
+      "coverage": 0.694,
+      "avgFactor": 0.786,
+      "index": 79,
+      "colors": {
+        "green": 2266,
+        "yellow": 524,
+        "red": 401,
+        "orange": 17,
+        "darkred": 122
+      }
+    },
+    "5": {
+      "samples": 4717,
+      "hits": 3522,
+      "coverage": 0.747,
+      "avgFactor": 0.795,
+      "index": 80,
+      "colors": {
+        "green": 2432,
+        "yellow": 575,
+        "red": 354,
+        "darkred": 129,
+        "orange": 32
+      }
+    },
+    "6": {
+      "samples": 2384,
+      "hits": 2145,
+      "coverage": 0.9,
+      "avgFactor": 0.652,
+      "index": 65,
+      "colors": {
+        "green": 1013,
+        "red": 500,
+        "yellow": 392,
+        "darkred": 185,
+        "orange": 55
+      }
+    },
+    "7": {
+      "samples": 1541,
+      "hits": 1305,
+      "coverage": 0.847,
+      "avgFactor": 0.617,
+      "index": 62,
+      "colors": {
+        "yellow": 252,
+        "red": 369,
+        "green": 541,
+        "darkred": 111,
+        "orange": 32
+      }
+    },
+    "8": {
+      "samples": 1318,
+      "hits": 1116,
+      "coverage": 0.847,
+      "avgFactor": 0.719,
+      "index": 72,
+      "colors": {
+        "green": 620,
+        "yellow": 235,
+        "red": 190,
+        "darkred": 59,
+        "orange": 12
+      }
+    },
+    "9": {
+      "samples": 2052,
+      "hits": 1545,
+      "coverage": 0.753,
+      "avgFactor": 0.749,
+      "index": 75,
+      "colors": {
+        "orange": 39,
+        "green": 984,
+        "yellow": 198,
+        "red": 264,
+        "darkred": 60
+      }
+    },
+    "10": {
+      "samples": 967,
+      "hits": 675,
+      "coverage": 0.698,
+      "avgFactor": 0.595,
+      "index": 59,
+      "colors": {
+        "green": 243,
+        "red": 194,
+        "orange": 20,
+        "yellow": 159,
+        "darkred": 59
+      }
+    },
+    "11": {
+      "samples": 1333,
+      "hits": 974,
+      "coverage": 0.731,
+      "avgFactor": 0.629,
+      "index": 63,
+      "colors": {
+        "yellow": 185,
+        "green": 423,
+        "red": 277,
+        "darkred": 74,
+        "orange": 15
+      }
+    },
+    "12": {
+      "samples": 1345,
+      "hits": 873,
+      "coverage": 0.649,
+      "avgFactor": 0.621,
+      "index": 62,
+      "colors": {
+        "green": 342,
+        "yellow": 227,
+        "red": 218,
+        "darkred": 81,
+        "orange": 5
+      }
+    },
+    "13": {
+      "samples": 1307,
+      "hits": 979,
+      "coverage": 0.749,
+      "avgFactor": 0.724,
+      "index": 72,
+      "colors": {
+        "yellow": 86,
+        "green": 606,
+        "red": 225,
+        "darkred": 36,
+        "orange": 26
+      }
+    },
+    "14": {
+      "samples": 2057,
+      "hits": 1167,
+      "coverage": 0.567,
+      "avgFactor": 0.671,
+      "index": 67,
+      "colors": {
+        "red": 353,
+        "yellow": 221,
+        "green": 569,
+        "darkred": 15,
+        "orange": 9
+      }
+    },
+    "15": {
+      "samples": 2313,
+      "hits": 1342,
+      "coverage": 0.58,
+      "avgFactor": 0.824,
+      "index": 82,
+      "colors": {
+        "green": 1025,
+        "yellow": 131,
+        "red": 160,
+        "darkred": 19,
+        "orange": 7
+      }
+    },
+    "16": {
+      "samples": 1560,
+      "hits": 668,
+      "coverage": 0.428,
+      "avgFactor": 0.807,
+      "index": 81,
+      "colors": {
+        "green": 470,
+        "yellow": 113,
+        "red": 76,
+        "darkred": 9
+      }
+    },
+    "17": {
+      "samples": 874,
+      "hits": 447,
+      "coverage": 0.511,
+      "avgFactor": 0.715,
+      "index": 72,
+      "colors": {
+        "green": 245,
+        "orange": 6,
+        "red": 93,
+        "darkred": 12,
+        "yellow": 91
+      }
+    },
+    "18": {
+      "samples": 2698,
+      "hits": 1615,
+      "coverage": 0.599,
+      "avgFactor": 0.848,
+      "index": 85,
+      "colors": {
+        "green": 1268,
+        "red": 130,
+        "darkred": 13,
+        "yellow": 202,
+        "orange": 2
+      }
+    },
+    "19": {
+      "samples": 1837,
+      "hits": 1113,
+      "coverage": 0.606,
+      "avgFactor": 0.808,
+      "index": 81,
+      "colors": {
+        "green": 795,
+        "yellow": 163,
+        "darkred": 14,
+        "red": 134,
+        "orange": 7
+      }
+    },
+    "20": {
+      "samples": 2612,
+      "hits": 1417,
+      "coverage": 0.542,
+      "avgFactor": 0.87,
+      "index": 87,
+      "colors": {
+        "green": 1154,
+        "yellow": 185,
+        "red": 72,
+        "darkred": 6
+      }
+    },
+    "21": {
+      "samples": 2775,
+      "hits": 1825,
+      "coverage": 0.658,
+      "avgFactor": 0.869,
+      "index": 87,
+      "colors": {
+        "green": 1525,
+        "yellow": 155,
+        "red": 126,
+        "orange": 10,
+        "darkred": 9
+      }
+    },
+    "22": {
+      "samples": 4150,
+      "hits": 2560,
+      "coverage": 0.617,
+      "avgFactor": 0.902,
+      "index": 90,
+      "colors": {
+        "green": 2301,
+        "yellow": 148,
+        "red": 103,
+        "orange": 4,
+        "darkred": 4
+      }
+    }
+  }
+}
