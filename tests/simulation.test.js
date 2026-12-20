@@ -597,3 +597,15 @@ test('برخورد خودکار دو خودروی در حال حرکت: توقف
   assert.ok(sim.validate().ok, sim.validate().issues.slice(0, 3).join('; '));
   assert.equal(sim.config.crashRatePerMillionVehKm, 20000);
 });
+
+test('چراغ‌ها: خودرو فقط در سبز از خط عبور می‌کند و هیچ تخطی ثبت نمی‌شود', () => {
+  const sim = makeSim({ seed: 15444 });
+  assert.ok(sim.summary().signals > 0);
+  sim.setHour(18).warmup(180);
+  sim.rebaseCounters();
+  sim.warmup(180);
+  const st = sim.stats();
+  assert.equal(st.redLightViolations, 0);
+  assert.ok(st.active > 20);
+  assert.ok(sim.validate().ok, sim.validate().issues.slice(0, 3).join('; '));
+});

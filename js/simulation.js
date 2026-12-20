@@ -113,6 +113,9 @@
     // این عدد کالیبراسیون تهران نیست؛ فقط مرتبهٔ بزرگی رایج در شهرهای پرترافیک است.
     crashRatePerMillionVehKm: 30,
     crashDurationSeconds: 240,
+    // بزرگراه‌ها در واقعیت چند لاین و پرتقاضاترند؛ در شبکهٔ تک‌لاینهٔ ما وزن
+    // دروازه‌های ورودی بزرگراه را بالا می‌بریم تا سهم خودروهایشان واقعی‌تر شود.
+    highwayGateBoost: 15,
   };
 
   // پارامترهای تقریبی «روز کاری» — برای نمایش، نه کالیبراسیون واقعی.
@@ -572,6 +575,9 @@
       this.rng = mulberry32(this.config.seed || 1);
       this.network = createNetwork();
       this.demandScale = Number(REAL_NETWORK.meta.demandScale) || 1;
+      this.highwayStreetIds = new Set(
+        STREETS.filter((street) => /بزرگراه|آزادراه|اتوبان/.test(street.name)).map((street) => street.id)
+      );
       this.nodes = this.network.nodes;
       this.links = this.network.links;
       this.connectors = this.network.connectors;
@@ -595,6 +601,7 @@
       this.vehicleKm = 0;
       this.autoCrashesTotal = 0;
       this.crashedRemovedTotal = 0;
+      this.redLightViolations = 0;
       this.collisions = [];
       this.collisionEvents = [];
       this.nextCollisionId = 1;
@@ -622,6 +629,7 @@
         'cycleSeconds', 'mainGreenShare', 'demandFactor',
         'yellowSeconds', 'allRedSeconds', 'straightProbability',
         'crashRatePerMillionVehKm', 'crashDurationSeconds',
+        'highwayGateBoost',
       ];
       for (const key of allowed) {
         if (patch[key] !== undefined && Number.isFinite(Number(patch[key]))) {
@@ -759,7 +767,10 @@
       return Boolean(gate.link.directionEnabled) && !this.isStreetClosed(gate.streetId);
     }
     _gateWeight(gate) {
-      return gate.weight * (this.streetDemandMultipliers.get(gate.streetId) || 1);
+      const highwayBoost = this.highwayStreetIds.has(gate.streetId)
+        ? (Number(this.config.highwayGateBoost) || 1)
+        : 1;
+      return gate.weight * (this.streetDemandMultipliers.get(gate.streetId) || 1) * highwayBoost;
     }
 
     _redistributePendingFromInactiveGates() {
@@ -1104,7 +1115,7 @@
             const state = this.linkSignalState(piece, this.time);
             const stopPos = piece.length - STOP_BUFFER;
             const gapLine = Math.max(0, stopPos - car.s);
-            const committed = car.s >= stopPos - 0.2;
+            const committed = car.s >= stopPos;
             const hasOpenExit = this._hasOpenExit(piece);
             let allowed;
             if (!hasOpenExit) {
@@ -1113,10 +1124,9 @@
               allowed = true;
             } else if (state === 'green') {
               allowed = true;
-            } else if (state === 'yellow') {
-              const stopDistance = (car.v * car.v) / (2 * IDM.bYellow) + car.v * 0.25;
-              allowed = gapLine < stopDistance;
             } else {
+              // زرد هم «توقف» است: فقط ورود در سبز مجاز است و خودرویی که هنوز
+              // پشت خط ایست است نباید در زرد/قرمز از خط بگذرد.
               allowed = false;
             }
 
@@ -1165,10 +1175,20 @@
             car._acc = 0;
             continue;
           }
+          const oldS = car.s;
           let v = car.v + car._acc * dt;
           if (!(v > 0)) v = 0;
           car.v = v;
           car.s += v * dt;
+          if (piece.kind === 'link' && piece.signalNode && piece.signalNode.hasSignal) {
+            const stopPos = piece.length - STOP_BUFFER;
+            if (oldS < stopPos && car.s >= stopPos && this.linkSignalState(piece, this.time) !== 'green') {
+              // ترمز اضطراری در مرز توقف: ورود فقط در سبز مجاز است.
+              car.s = Math.max(oldS, stopPos - 0.05);
+              car.v = 0;
+              car._acc = 0;
+            }
+          }
           if (!Number.isFinite(car.s) || !Number.isFinite(car.v)) {
             car.s = Math.min(car.s || 0, Math.max(0, piece.length - 0.5));
             car.v = 0;
@@ -1463,6 +1483,7 @@
         vehicleKm: this.vehicleKm,
         autoCrashesTotal: this.autoCrashesTotal,
         crashedRemovedTotal: this.crashedRemovedTotal,
+        redLightViolations: this.redLightViolations,
         activeCollisions: this.collisions.length,
         crashRatePerMillionVehKm: Number(this.config.crashRatePerMillionVehKm) || 0,
       };
@@ -1532,7 +1553,8 @@
           }
         }
       }
-      const conservation = this.enteredTotal - this.exitedTotal - this.crashedRemovedTotal - this.cars.size - this.turnedAway;
+      // turnedAway دروازه‌هایی است که هرگز وارد شبکه نشده‌اند و در enteredTotal حساب نمی‌شوند.
+      const conservation = this.enteredTotal - this.exitedTotal - this.crashedRemovedTotal - this.cars.size;
       if (conservation !== 0) issues.push(`عدم تراز تعداد خودروها: ${conservation}`);
       for (const link of this.links.values()) {
         for (const car of link.cars) {

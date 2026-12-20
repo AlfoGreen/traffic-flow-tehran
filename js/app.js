@@ -196,11 +196,13 @@
     accumulator: 0,
     lastTs: 0,
     lastUiTs: 0,
+    lastDrawTs: 0,
     toastTimer: 0,
     initialized: false,
     cityMacro: null,
     cityDistrictArea: null,
     lastCollisionId: 0,
+    autoSwitching: false,
   };
 
   const params = {
@@ -286,7 +288,7 @@
   // پارامترهای تقاضا و چراغ‌ها
   // ---------------------------------------------------------------
   function readParamsFromInputs() {
-    params.demandFactor = clamp(Number(el.demandRange.value) / 100, 0.4, 1.5);
+    params.demandFactor = clamp(Number(el.demandRange.value) / 100, 0.2, 4);
     params.cycleSeconds = clamp(Number(el.cycleRange.value), 40, 100);
     params.mainGreenShare = clamp(Number(el.greenRange.value) / 100, 0.4, 0.7);
   }
@@ -1063,7 +1065,11 @@
       }
     }
 
-    drawNow();
+    // رندر حداکثر ۳۰ فریم بر ثانیه؛ گام‌های شبیه‌سازی از این محدودیت جدا می‌مانند.
+    if (!state.lastDrawTs || now - state.lastDrawTs >= 33) {
+      state.lastDrawTs = now;
+      drawNow();
+    }
 
     if (state.running && now - state.lastUiTs >= 110) {
       state.lastUiTs = now;
@@ -1508,7 +1514,9 @@
       const area = Number(el.cityEnterMicroBtn.dataset.area || state.cityDistrictArea);
       if (!area) return;
       closeCityDialog();
-      window.location.search = '?district=' + area;
+      const query = new URLSearchParams({ district: String(area) });
+      if (ACTIVE_DISTRICT || params.demandFactor !== 1) query.set('dm', String(params.demandFactor));
+      window.location.search = '?' + query.toString();
     });
 
     // جست‌وجو
@@ -1693,10 +1701,74 @@
   }
 
   // ---------------------------------------------------------------
+  // جریان پیوسته: با جابه‌جایی نقشه، منطقهٔ زیر مرکز دید خودکار بارگذاری می‌شود.
+  // ---------------------------------------------------------------
+  function pointInRing(lon, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      if (((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointInDistrictGeometry(lon, lat, geometry) {
+    if (!geometry) return false;
+    if (geometry.type === 'Polygon') return pointInRing(lon, lat, geometry.coordinates[0]);
+    if (geometry.type === 'MultiPolygon') return geometry.coordinates.some((poly) => pointInRing(lon, lat, poly[0]));
+    return false;
+  }
+
+  function districtAtPoint(lat, lng) {
+    const found = CITY.districts.find((district) => pointInDistrictGeometry(lng, lat, district.geometry));
+    return found ? found.area : null;
+  }
+
+  function initAutoDistrictSwitching() {
+    if (!ACTIVE_DISTRICT || !state.renderer) return;
+    let timer = 0;
+    const map = state.renderer.map;
+    map.on('moveend', () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (state.autoSwitching) return;
+        const center = map.getCenter();
+        const area = districtAtPoint(center.lat, center.lng);
+        if (!area || area === ACTIVE_DISTRICT) return;
+        if (!DISTRICT_NETWORKS.areas || !DISTRICT_NETWORKS.areas[String(area)]) return;
+        state.autoSwitching = true;
+        const query = new URLSearchParams();
+        query.set('district', String(area));
+        query.set('lat', center.lat.toFixed(6));
+        query.set('lng', center.lng.toFixed(6));
+        query.set('z', map.getZoom().toFixed(2));
+        query.set('dm', String(params.demandFactor));
+        window.location.search = '?' + query.toString();
+      }, 550);
+    });
+  }
+
+  // ---------------------------------------------------------------
   // شروع
   // ---------------------------------------------------------------
   function init() {
     if (state.initialized) return;
+    const queryParams = new URLSearchParams(window.location.search);
+    const demandParam = Number(queryParams.get('dm'));
+    if (queryParams.has('dm') && Number.isFinite(demandParam)) {
+      el.demandRange.value = String(clamp(demandParam * 100, 20, 400));
+    } else if (ACTIVE_DISTRICT) {
+      // در نمای منطقه‌ای پیش‌فرض تراکم بیشتری نمایش داده می‌شود (اسلایدر تا ۴۰۰٪ باز است).
+      el.demandRange.value = '200';
+    }
+    const viewZoom = Number(queryParams.get('z'));
+    const hasInitialView = queryParams.has('lat') && queryParams.has('lng') &&
+      Number.isFinite(Number(queryParams.get('lat'))) &&
+      Number.isFinite(Number(queryParams.get('lng'))) &&
+      Number.isFinite(viewZoom) && viewZoom >= 1 && viewZoom <= 19;
+    const viewLat = hasInitialView ? Number(queryParams.get('lat')) : null;
+    const viewLng = hasInitialView ? Number(queryParams.get('lng')) : null;
     readParamsFromInputs();
     updateOutputs();
     renderDemandChart();
@@ -1723,7 +1795,7 @@
         const strong = document.querySelector('.brand-copy strong');
         const small = document.querySelector('.brand-copy small');
         if (strong) strong.textContent = 'ترافیک ' + activeInfo.name;
-        if (small) small.textContent = 'شبکهٔ کامل منطقه · شبیه‌سازی خرد';
+        if (small) small.textContent = 'جریان پیوسته · با جابه‌جایی نقشه منطقه عوض می‌شود';
         const live = document.getElementById('headerStatusText');
         if (live) live.textContent = 'زنده · ' + activeInfo.name;
       }
@@ -1739,9 +1811,11 @@
     bindEvents();
     window.requestAnimationFrame(() => {
       state.renderer.invalidateSize();
-      state.renderer.fitNetwork();
+      if (hasInitialView) state.renderer.map.setView([viewLat, viewLng], viewZoom, { animate: false });
+      else state.renderer.fitNetwork();
     });
     window.requestAnimationFrame(tick);
+    if (ACTIVE_DISTRICT) initAutoDistrictSwitching();
 
     // دسترسی برنامه‌ای برای تست/اشکال‌زدایی
     window.trafficDemo = {

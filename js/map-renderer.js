@@ -91,6 +91,9 @@
         zoomDelta: 0.5,
         wheelPxPerZoomLevel: 120,
         preferCanvas: true,
+        zoomAnimation: false,
+        fadeAnimation: false,
+        markerZoomAnimation: false,
       });
 
       // شمای کلی محله (خیابان‌ها، کوچه‌ها و خانه‌ها) از کاشی‌های Google Maps
@@ -99,7 +102,9 @@
       // جابه‌جایی محدود می‌شود تا بیرون از محدودهٔ پوشش کاشی، نقشهٔ خالی دیده نشود.
       const b = this.networkData.meta.networkBounds;
       const networkBounds = L.latLngBounds([b[0], b[1]], [b[2], b[3]]);
-      this.map.setMaxBounds(networkBounds);
+      // در حالت جریان یکپارچه، قفل‌کردن نقشه به مرز یک منطقه مانع رفتن به منطقهٔ
+      // مجاور می‌شد؛ برای همین در نمای منطقه‌ای maxBounds تعیین نمی‌شود.
+      if (!districtMode) this.map.setMaxBounds(networkBounds);
       this.tileLayer = L.tileLayer(districtMode ? 'tiles/google-tehran/{z}/{x}_{y}.png' : 'tiles/google-map/{z}/{x}_{y}.png', {
         minZoom: districtMode ? 10 : 14,
         maxZoom: 19,
@@ -158,6 +163,16 @@
       for (const link of this.links.values()) {
         if (!this.linksByStreet.has(link.streetId)) this.linksByStreet.set(link.streetId, []);
         this.linksByStreet.get(link.streetId).push(link);
+        if (!link._bb) {
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const point of link.points) {
+            if (point.x < minX) minX = point.x;
+            if (point.x > maxX) maxX = point.x;
+            if (point.y < minY) minY = point.y;
+            if (point.y > maxY) maxY = point.y;
+          }
+          link._bb = { minX, minY, maxX, maxY };
+        }
       }
     }
 
@@ -191,6 +206,11 @@
       this.googleTrafficVisible = show;
       if (show) this.googleTrafficLayer.addTo(this.map);
       else this.map.removeLayer(this.googleTrafficLayer);
+    }
+
+    /** چراغ‌ها فقط در نمای نزدیک (زوم ۱۵+) و در قاب دید رسم می‌شوند. */
+    signalsVisible() {
+      return this.map.getZoom() >= 15;
     }
 
     /** به‌روزرسانی تبدیل محلی→صفحه و اندازهٔ canvas؛ در هر فریم صدا زده می‌شود. */
@@ -298,7 +318,16 @@
     }
 
     _drawFlowRibbons(ctx, sim) {
+      const W = this.map.getSize().x;
+      const H = this.map.getSize().y;
       for (const link of this.links.values()) {
+        const bb = link._bb;
+        if (bb) {
+          const a = this._screenPoint({ x: bb.minX, y: bb.minY });
+          const b = this._screenPoint({ x: bb.maxX, y: bb.maxY });
+          if (Math.max(a.x, b.x) < -30 || Math.min(a.x, b.x) > W + 30 ||
+              Math.max(a.y, b.y) < -30 || Math.min(a.y, b.y) > H + 30) continue;
+        }
         const flow = sim.linkFlow(link);
         if (flow.level === 'empty') continue;
         const pts = this._screenPolyline(link.points);
@@ -309,15 +338,27 @@
 
     _drawCars(ctx, sim) {
       const k = this.pxPerMeter;
+      const W = this.map.getSize().x;
+      const H = this.map.getSize().y;
+      const simplified = this.map.getZoom() < 15.5;
       for (const piece of sim.pieces.values()) {
+        if (!piece.cars.length) continue;
         for (const car of piece.cars) {
           const pose = TS.poseAt(piece, Math.max(0, car.s - car.length / 2));
           const p = this._screenPoint(pose);
+          if (p.x < -24 || p.x > W + 24 || p.y < -24 || p.y > H + 24) continue;
           const lengthPx = Math.max(9, Math.min(18, car.length * k * 1.7));
           const widthPx = Math.max(4.2, lengthPx * 0.42);
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(pose.angle);
+          if (simplified) {
+            // در نمای دور، جزئیات بدنه دیده نمی‌شود؛ فقط یک مستطیل ساده برای سرعت رندر.
+            ctx.fillStyle = car.crashed ? '#b83227' : car.color;
+            ctx.fillRect(-lengthPx / 2, -widthPx / 2, lengthPx, widthPx);
+            ctx.restore();
+            continue;
+          }
           fillRoundRect(ctx, -lengthPx / 2 + 1, -widthPx / 2 + 1.5, lengthPx, widthPx, 2.5, 'rgba(24,34,29,.26)');
           fillRoundRect(ctx, -lengthPx / 2, -widthPx / 2, lengthPx, widthPx, 2.4,
             car.crashed ? '#b83227' : car.color, car.crashed ? '#7d1f19' : 'rgba(38,48,42,.55)');
@@ -341,8 +382,15 @@
     }
 
     _drawSignals(ctx, sim) {
+      // در نمای کلی (زوم کمتر از ۱۵) فقط جریان نمایش داده می‌شود؛ چراغ‌ها
+      // دادهٔ OSM را حفظ می‌کنند ولی فقط وقتی نزدیک شدیم و در قاب دیدند ظاهر می‌شوند.
+      if (!this.signalsVisible()) return;
+      const W = this.map.getSize().x;
+      const H = this.map.getSize().y;
       for (const node of this.actualNodes || []) {
         if (!node.hasSignal) continue;
+        const np = this._screenPoint(node);
+        if (np.x < -24 || np.x > W + 24 || np.y < -24 || np.y > H + 24) continue;
         for (const inLink of node.incomingLinks) {
           const state = sim.linkSignalState(inLink, sim.time);
           const color = COLORS.signal[state];
@@ -531,6 +579,7 @@
     /** نزدیک‌ترین چهارراه واقعی به نقطهٔ containerPoint (Leaflet) */
     nodeAtPoint(point) {
       if (!this.actualNodes) return null;
+      if (!this.signalsVisible()) return null;
       this._syncHitView();
       let best = null;
       let bestD = Infinity;

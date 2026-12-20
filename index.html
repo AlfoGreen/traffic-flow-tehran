@@ -173,10 +173,10 @@
 
             <div class="setting-row">
               <div class="param-head">
-                <label class="param-label" for="demandRange">ضریب تقاضا</label>
+                <label class="param-label" for="demandRange">ضریب تقاضا (تعداد خودرو)</label>
                 <span class="param-value"><output id="demandOut" for="demandRange">۱۰۰</output><small>٪</small></span>
               </div>
-              <input type="range" class="range" id="demandRange" min="40" max="150" step="5" value="100" aria-label="ضریب تقاضا بر حسب درصد">
+              <input type="range" class="range" id="demandRange" min="20" max="400" step="5" value="100" aria-label="ضریب تعداد خودروهای ورودی از ۲۰ تا ۴۰۰ درصد">
             </div>
             <div class="setting-row">
               <div class="param-head">
@@ -187,11 +187,12 @@
             </div>
             <div class="setting-row">
               <div class="param-head">
-                <label class="param-label" for="greenRange">سهم سبز شرقی–غربی</label>
+                <label class="param-label" for="greenRange">سهم سبز شرقی–غربی از زمان سبز</label>
                 <span class="param-value"><output id="greenOut" for="greenRange">۵۶</output><small>٪</small></span>
               </div>
               <input type="range" class="range" id="greenRange" min="40" max="70" step="2" value="56" aria-label="سهم سبز جهت شرقی غربی از زمان سبز چرخه">
             </div>
+            <p class="settings-note">سهم سبز شرقی–غربی یعنی از مجموع ثانیه‌های سبزِ چرخه (بعد از کسر زرد و تمام‌قرمز)، چند درصد به فاز شرقی–غربی می‌رسد؛ بقیه سهم فاز شمالی–جنوبی است. با ۵۶٪ و چرخهٔ ۶۰ثانیه‌ای، سبز افقی حدود ۲۹ و سبز عمودی حدود ۲۳ ثانیه است.</p>
 
             <p class="settings-note">حداکثر سرعت هر خیابان از دادهٔ اصلی (maxspeed OSM) نمایش داده می‌شود و قابل ویرایش نیست. زرد هر فاز ۳ ثانیه و تمام‌قرمز ۱ ثانیه است. برخورد خودکار بین خودروهای در حال حرکت با نرخ حدودی ۳۰ بر میلیون خودرو‑کیلومتر رخ می‌دهد و هر برخورد ۴ دقیقه قطعه را مسدود می‌کند.</p>
             <button class="secondary-btn" id="resetBtn" type="button">
@@ -291,7 +292,7 @@
 
         <footer class="sidebar-foot">
           <span>داده‌ها نمایشی‌اند · همه‌چیز در مرورگر</span>
-          <span>نسخهٔ ۰٫۸</span>
+          <span>نسخهٔ ۰٫۱۱</span>
         </footer>
       </aside>
 
@@ -433,7 +434,7 @@
         <div>
           <span class="section-kicker">نمای ماکرو · ۲۲ منطقه</span>
           <h2 id="cityTitle">تهران، روی نقشه</h2>
-          <p>یک منطقه را انتخاب کن تا داده‌های ماکرو و وضعیت ترافیک Google را ببینی و جریان خیابان‌به‌خیابان همان منطقه را با شبکهٔ کامل معابر باز کنی.</p>
+          <p>یک منطقه را انتخاب کن تا داده‌های ماکرو و وضعیت ترافیک Google را ببینی و جریان خیابان‌به‌خیابان همان منطقه را با شبکهٔ کامل معابر باز کنی. بعد از ورود به حالت جریانی، با جابه‌جایی نقشه به سمت منطقه‌ای دیگر، منطقهٔ زیر مرکز دید خودکار بارگذاری می‌شود.</p>
         </div>
         <button class="dialog-close" id="cityClose" type="button" aria-label="بستن نمای تهران">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>

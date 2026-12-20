@@ -458,6 +458,12 @@ try {
     assert.equal(entered.rows, 1303);
     assert.equal(entered.networks, 22);
     assert.equal(entered.allHaveStreets, true);
+    const overview = await page.evaluate(() => ({
+      zoom: window.trafficDemo.state.renderer.map.getZoom(),
+      signalsVisible: window.trafficDemo.state.renderer.signalsVisible(),
+    }));
+    assert.ok(overview.zoom < 15);
+    assert.equal(overview.signalsVisible, false, 'در نمای کلی چراغ‌ها نباید کل نقشه را بپوشانند');
     // zoom و pan: لایهٔ شبیه‌سازی (خودروها و چراغ‌ها) باید روی همان مختصات جغرافیایی بماند.
     await page.evaluate(() => {
       const r = window.trafficDemo.state.renderer;
@@ -477,12 +483,35 @@ try {
         maxDiff = Math.max(maxDiff, Math.hypot(geoPoint.x - drawnPoint.x, geoPoint.y - drawnPoint.y));
         if (node.hasSignal) signals += 1;
       }
-      return { maxDiff, signals, zoom: r.map.getZoom(), cars: sim.stats().active };
+      return { maxDiff, signals, zoom: r.map.getZoom(), cars: sim.stats().active, signalsVisible: r.signalsVisible() };
     });
     assert.equal(aligned.zoom, 16);
     assert.ok(aligned.signals > 0);
     assert.ok(aligned.cars > 0);
+    assert.equal(aligned.signalsVisible, true, 'پس از نزدیک‌شدن، چراغ‌های همان محدوده باید نمایش داده شوند');
     assert.ok(aligned.maxDiff < 2.2, `انحراف لایهٔ شبیه‌سازی پس از zoom/pan: ${aligned.maxDiff}px`);
+    // جریان پیوسته: با بردن مرکز دید به منطقهٔ همسایه (۵)، منطقهٔ جدید خودکار و با حفظ زوم بارگذاری می‌شود.
+    await Promise.all([
+      page.waitForURL(/district=5/, { timeout: 120000 }),
+      page.evaluate(() => window.trafficDemo.state.renderer.map.setView([35.76102997137936, 51.30127808529582], 15, { animate: false })),
+    ]);
+    await page.waitForFunction(() => window.trafficDemo && window.trafficDemo.state.initialized && window.ACTIVE_DISTRICT === 5, null, { timeout: 120000 });
+    await page.waitForTimeout(200);
+    const switched = await page.evaluate(() => ({
+      district: window.ACTIVE_DISTRICT,
+      streets: window.trafficDemo.state.sim.summary().streets,
+      factor: window.trafficDemo.state.sim.config.demandFactor,
+      zoom: window.trafficDemo.state.renderer.map.getZoom(),
+      lat: window.trafficDemo.state.renderer.map.getCenter().lat,
+      lng: window.trafficDemo.state.renderer.map.getCenter().lng,
+      valid: window.trafficDemo.state.sim.validate().ok,
+    }));
+    assert.equal(switched.district, 5);
+    assert.equal(switched.streets, 2927);
+    assert.equal(switched.zoom, 15);
+    assert.ok(Math.abs(switched.lat - 35.76103) < 0.001 && Math.abs(switched.lng - 51.301278) < 0.001);
+    assert.equal(switched.factor, 2, 'تقاضای بیشتر (۲۰۰٪) باید در جابه‌جایی خودکار حفظ شود');
+    assert.equal(switched.valid, true);
     // برگشت به صفحهٔ پیش‌فرض برای ادامهٔ بررسی‌های محله‌ای
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.trafficDemo && window.trafficDemo.state.initialized, null, { timeout: 120000 });
@@ -1040,7 +1069,11 @@ try {
       sim.config.crashRatePerMillionVehKm = 20000;
       sim._nextCrashAtKm = sim.vehicleKm + 0.05;
     });
-    await page.waitForFunction(() => window.trafficDemo.state.sim.autoCrashesTotal > 0, null, { timeout: 15000 });
+    // شبیه‌سازی را جلو می‌بریم تا جفت‌خودروی نزدیک قطعاً دیده شود (نرخ آزمایشی بالا).
+    await page.evaluate(() => {
+      const sim = window.trafficDemo.state.sim;
+      for (let i = 0; i < 40 && sim.autoCrashesTotal === 0; i += 1) sim.warmup(5);
+    });
     await page.waitForTimeout(350);
     const info = await page.evaluate(() => {
       const sim = window.trafficDemo.state.sim;
