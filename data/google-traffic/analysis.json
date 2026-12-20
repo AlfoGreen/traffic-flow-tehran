@@ -1,0 +1,1499 @@
+{
+  "meta": {
+    "source": "Google Maps traffic layer (رنگ‌های کاشی‌های ترافیک)",
+    "sourceAttribution": "© Google Maps",
+    "fetchedAtUTC": "2026-12-19T13:07:51Z",
+    "fetchedAtTehran": "2026-12-19 16:37:51 +0330",
+    "tileZoom": 17,
+    "matchingRadiusPx": 4,
+    "linkMinHits": 2,
+    "streetMinHits": 5,
+    "method": "نمونه‌برداری رنگ نزدیک‌ترین پیکسل ترافیک در امتداد هر لینک جهت‌دار (بدون API)؛ تبدیل رنگ به ضریب سرعت تقریبی.",
+    "totalLinkSamples": 1862,
+    "totalColoredSamples": 460,
+    "coveredLinks": 145,
+    "totalLinks": 344,
+    "coveredStreets": 13,
+    "totalStreets": 53
+  },
+  "streets": {
+    "dyn002": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 15,
+      "samples": 68,
+      "coverage": 0.221,
+      "colors": {
+        "yellow": 2,
+        "green": 13
+      },
+      "linkCount": 10
+    },
+    "ebn-sina": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 14,
+      "samples": 150,
+      "coverage": 0.093,
+      "colors": {
+        "green": 12,
+        "yellow": 2
+      },
+      "linkCount": 28
+    },
+    "dyn035": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.783,
+      "hits": 82,
+      "samples": 88,
+      "coverage": 0.932,
+      "colors": {
+        "red": 13,
+        "green": 58,
+        "yellow": 8,
+        "darkred": 3
+      },
+      "linkCount": 10
+    },
+    "bistoon": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 70,
+      "samples": 110,
+      "coverage": 0.636,
+      "colors": {
+        "green": 70
+      },
+      "linkCount": 22
+    },
+    "asadabadi": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 40,
+      "samples": 100,
+      "coverage": 0.4,
+      "colors": {
+        "red": 1,
+        "darkred": 9,
+        "yellow": 20,
+        "green": 10
+      },
+      "linkCount": 20
+    },
+    "abdolmajid-akbari": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.653,
+      "hits": 90,
+      "samples": 128,
+      "coverage": 0.703,
+      "colors": {
+        "darkred": 6,
+        "red": 20,
+        "yellow": 26,
+        "green": 38
+      },
+      "linkCount": 20
+    },
+    "dyn037": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 10,
+      "samples": 10,
+      "coverage": 1.0,
+      "colors": {
+        "green": 10
+      },
+      "linkCount": 2
+    },
+    "dyn022": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 12,
+      "samples": 12,
+      "coverage": 1.0,
+      "colors": {
+        "green": 12
+      },
+      "linkCount": 2
+    },
+    "bist-o-panjom": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.851,
+      "hits": 30,
+      "samples": 30,
+      "coverage": 1.0,
+      "colors": {
+        "green": 21,
+        "yellow": 9
+      },
+      "linkCount": 6
+    },
+    "si-o-dovom": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 20,
+      "samples": 30,
+      "coverage": 0.667,
+      "colors": {
+        "green": 20
+      },
+      "linkCount": 6
+    },
+    "dyn015": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.253,
+      "hits": 14,
+      "samples": 22,
+      "coverage": 0.636,
+      "colors": {
+        "yellow": 1,
+        "red": 7,
+        "darkred": 6
+      },
+      "linkCount": 4
+    },
+    "fazlollahi": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 30,
+      "samples": 30,
+      "coverage": 1.0,
+      "colors": {
+        "green": 30
+      },
+      "linkCount": 6
+    },
+    "si-o-sevvom": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.785,
+      "hits": 20,
+      "samples": 30,
+      "coverage": 0.667,
+      "colors": {
+        "yellow": 10,
+        "green": 10
+      },
+      "linkCount": 6
+    }
+  },
+  "links": {
+    "l:seg0:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.895,
+      "hits": 6,
+      "samples": 14,
+      "coverage": 0.429,
+      "source": "link"
+    },
+    "l:seg0:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.785,
+      "hits": 2,
+      "samples": 14,
+      "coverage": 0.143,
+      "source": "link"
+    },
+    "l:seg2:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 1,
+      "samples": 10,
+      "coverage": 0.1,
+      "source": "street"
+    },
+    "l:seg2:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 1,
+      "samples": 10,
+      "coverage": 0.1,
+      "source": "street"
+    },
+    "l:seg3:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 2,
+      "samples": 7,
+      "coverage": 0.286,
+      "source": "link"
+    },
+    "l:seg3:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 2,
+      "samples": 7,
+      "coverage": 0.286,
+      "source": "link"
+    },
+    "l:seg4:f": {
+      "class": "red",
+      "label": "بسیار کند",
+      "factor": 0.28,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg4:r": {
+      "class": "red",
+      "label": "بسیار کند",
+      "factor": 0.28,
+      "hits": 3,
+      "samples": 5,
+      "coverage": 0.6,
+      "source": "link"
+    },
+    "l:seg5:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg5:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg6:f": {
+      "class": "darkred",
+      "label": "گیر",
+      "factor": 0.184,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg6:r": {
+      "class": "darkred",
+      "label": "گیر",
+      "factor": 0.16,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg7:f": {
+      "class": "darkred",
+      "label": "گیر",
+      "factor": 0.16,
+      "hits": 4,
+      "samples": 5,
+      "coverage": 0.8,
+      "source": "link"
+    },
+    "l:seg7:r": {
+      "class": "darkred",
+      "label": "گیر",
+      "factor": 0.16,
+      "hits": 2,
+      "samples": 5,
+      "coverage": 0.4,
+      "source": "link"
+    },
+    "l:seg8:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 14,
+      "samples": 14,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg8:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 14,
+      "samples": 14,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg12:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg12:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg14:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg14:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 2,
+      "samples": 5,
+      "coverage": 0.4,
+      "source": "link"
+    },
+    "l:seg16:f": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg16:r": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg19:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg19:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg24:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg24:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg28:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg28:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg29:f": {
+      "class": "red",
+      "label": "بسیار کند",
+      "factor": 0.28,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg29:r": {
+      "class": "red",
+      "label": "بسیار کند",
+      "factor": 0.28,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg31:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg31:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg32:r": {
+      "class": "darkred",
+      "label": "گیر",
+      "factor": 0.16,
+      "hits": 3,
+      "samples": 5,
+      "coverage": 0.6,
+      "source": "link"
+    },
+    "l:seg37:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 1,
+      "samples": 5,
+      "coverage": 0.2,
+      "source": "street"
+    },
+    "l:seg37:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 1,
+      "samples": 5,
+      "coverage": 0.2,
+      "source": "street"
+    },
+    "l:seg43:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg43:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg44:f": {
+      "class": "red",
+      "label": "بسیار کند",
+      "factor": 0.28,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg44:r": {
+      "class": "red",
+      "label": "بسیار کند",
+      "factor": 0.28,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg46:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg46:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg50:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg50:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg51:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg51:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg55:f": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg55:r": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg58:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg58:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg60:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg60:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.906,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg65:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg65:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg68:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg68:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg72:f": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.693,
+      "hits": 9,
+      "samples": 9,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg72:r": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.661,
+      "hits": 8,
+      "samples": 9,
+      "coverage": 0.889,
+      "source": "link"
+    },
+    "l:seg75:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg75:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg77:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg77:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg80:f": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg80:r": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg91:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg91:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg92:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg92:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg93:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 6,
+      "samples": 6,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg93:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 6,
+      "samples": 6,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg96:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg96:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg97:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg97:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg98:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg98:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg100:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg100:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg102:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg102:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg103:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg103:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg104:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg104:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg105:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg105:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg108:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg108:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg109:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg109:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg112:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg112:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg115:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg115:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg118:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg118:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg119:f": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.686,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg119:r": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg120:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg120:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg128:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.297,
+      "hits": 6,
+      "samples": 6,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg128:r": {
+      "class": "darkred",
+      "label": "گیر",
+      "factor": 0.2,
+      "hits": 6,
+      "samples": 6,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg129:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.633,
+      "hits": 13,
+      "samples": 15,
+      "coverage": 0.867,
+      "source": "link"
+    },
+    "l:seg129:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.624,
+      "hits": 13,
+      "samples": 15,
+      "coverage": 0.867,
+      "source": "link"
+    },
+    "l:seg132:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg132:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg133:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg133:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg135:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg135:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg139:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg139:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg144:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.253,
+      "hits": 1,
+      "samples": 5,
+      "coverage": 0.2,
+      "source": "street"
+    },
+    "l:seg144:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.253,
+      "hits": 1,
+      "samples": 5,
+      "coverage": 0.2,
+      "source": "street"
+    },
+    "l:seg147:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg147:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg148:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg148:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg152:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg152:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg153:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg153:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg154:f": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg154:r": {
+      "class": "yellow",
+      "label": "کند",
+      "factor": 0.62,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg155:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg155:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg156:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg156:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg157:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg157:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg159:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg159:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg161:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg161:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg165:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg165:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg166:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.785,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg166:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.785,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg167:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.818,
+      "hits": 5,
+      "samples": 5,
+      "coverage": 1.0,
+      "source": "link"
+    },
+    "l:seg167:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.95,
+      "hits": 2,
+      "samples": 5,
+      "coverage": 0.4,
+      "source": "link"
+    },
+    "l:seg169:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg169:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.591,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg170:f": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg170:r": {
+      "class": "green",
+      "label": "روان",
+      "factor": 0.903,
+      "hits": 0,
+      "samples": 5,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg171:f": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.653,
+      "hits": 0,
+      "samples": 15,
+      "coverage": 0.0,
+      "source": "street"
+    },
+    "l:seg171:r": {
+      "class": "mixed",
+      "label": "ترکیبی",
+      "factor": 0.653,
+      "hits": 0,
+      "samples": 15,
+      "coverage": 0.0,
+      "source": "street"
+    }
+  }
+}

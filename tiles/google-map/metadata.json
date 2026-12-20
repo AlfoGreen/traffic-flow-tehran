@@ -1,0 +1,61 @@
+{
+  "source": "Google Maps base map tiles (roadmap, Persian labels)",
+  "note": "Local snapshot of the Google Maps base layer for this area; fetched without any Google Maps API/key. For demo/educational use only; check Google terms before redistribution.",
+  "queryParameters": {
+    "lyrs": "m",
+    "hl": "fa",
+    "gl": "ir"
+  },
+  "zoomRange": [
+    14,
+    19
+  ],
+  "tileRangeByZoom": {
+    "14": [
+      10531,
+      10531,
+      6448,
+      6449
+    ],
+    "15": [
+      21062,
+      21063,
+      12896,
+      12898
+    ],
+    "16": [
+      42125,
+      42127,
+      25793,
+      25796
+    ],
+    "17": [
+      84250,
+      84255,
+      51586,
+      51593
+    ],
+    "18": [
+      168500,
+      168510,
+      103173,
+      103187
+    ],
+    "19": [
+      337001,
+      337020,
+      206347,
+      206374
+    ]
+  },
+  "paddingTiles": 2,
+  "bounds": [
+    35.7249869,
+    51.4003209,
+    35.7401316,
+    51.4134335
+  ],
+  "tileCount": 1301,
+  "fetchedAtUTC": "2026-12-19T13:25:29Z",
+  "attribution": "Google Maps"
+}

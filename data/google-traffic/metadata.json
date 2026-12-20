@@ -1,0 +1,23 @@
+{
+  "source": "Google Maps traffic layer (unofficial raster tile snapshot)",
+  "zoom": 17,
+  "tileRange": [
+    84249,
+    84256,
+    51585,
+    51594
+  ],
+  "bbox": [
+    35.7249869,
+    51.4003209,
+    35.7401316,
+    51.4134335
+  ],
+  "tileCount": 80,
+  "nonemptyTiles": 77,
+  "fetchedAtUTC": "2026-12-19T13:07:51Z",
+  "fetchedAtTehran": "2026-12-19 16:37:51 +0330",
+  "tileUrlPattern": "https://mt1.google.com/vt/lyrs=traffic&x={x}&y={y}&z={z}&style=13",
+  "apiKeyUsed": false,
+  "note": "اسنپ‌شات یک‌باره لایهٔ ترافیک Google Maps؛ بدون API یا کلید. خروجی مشتق‌شده در js/google-traffic.js است."
+}

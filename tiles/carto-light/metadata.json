@@ -1,0 +1,100 @@
+{
+  "source": "CARTO Positron (light_all) raster tiles, using OpenStreetMap data",
+  "attribution": "© OpenStreetMap contributors © CARTO",
+  "licenses": [
+    "ODbL 1.0 (map data)",
+    "CARTO basemap attribution terms"
+  ],
+  "tileRangeByZoom": {
+    "14": [
+      10531,
+      10531,
+      6448,
+      6449
+    ],
+    "15": [
+      21062,
+      21063,
+      12896,
+      12898
+    ],
+    "16": [
+      42125,
+      42127,
+      25793,
+      25796
+    ],
+    "17": [
+      84250,
+      84255,
+      51586,
+      51593
+    ],
+    "18": [
+      168500,
+      168510,
+      103173,
+      103187
+    ],
+    "19": [
+      337001,
+      337020,
+      206347,
+      206374
+    ]
+  },
+  "zoomRange": [
+    14,
+    19
+  ],
+  "bounds": [
+    35.7249869,
+    51.4003209,
+    35.7401316,
+    51.4134335
+  ],
+  "tileCount": 793,
+  "fetchedAtUTC": "2026-12-19T13:13:53Z",
+  "pathTemplate": "tiles/carto-light/{z}/{x}_{y}.png",
+  "tileRangeByZoomWithPadding": {
+    "14": [
+      10530,
+      10532,
+      6447,
+      6450
+    ],
+    "15": [
+      21061,
+      21064,
+      12895,
+      12899
+    ],
+    "16": [
+      42124,
+      42128,
+      25792,
+      25797
+    ],
+    "17": [
+      84249,
+      84256,
+      51585,
+      51594
+    ],
+    "18": [
+      168499,
+      168511,
+      103172,
+      103188
+    ],
+    "19": [
+      337000,
+      337021,
+      206346,
+      206375
+    ]
+  },
+  "paddedTileCount": 1023,
+  "note": "Tiles downloaded for the network bounds plus a one-tile ring at each zoom (14–19); map panning is restricted to the network bounds.",
+  "extraZoom16Ring": "±2 for fractional initial zoom"
+}

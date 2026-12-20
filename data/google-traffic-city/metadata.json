@@ -1,0 +1,20 @@
+{
+  "source": "Google Maps traffic layer (citywide snapshot, zoom 14)",
+  "zoom": 14,
+  "tileRange": [
+    10516,
+    10541,
+    6442,
+    6458
+  ],
+  "bounds": [
+    35.568207,
+    51.08901,
+    35.828472,
+    51.606301
+  ],
+  "tileCount": 442,
+  "fetchedAtUTC": "2026-12-19T14:50:57Z",
+  "apiKeyUsed": false,
+  "tileUrlPattern": "https://mt*.google.com/vt/lyrs=traffic&x={x}&y={y}&z=14&style=13"
+}

@@ -1,0 +1,610 @@
+/*
+ * TrafficMapRenderer — نقشهٔ واقعی Leaflet + لایهٔ Canvas شبیه‌سازی
+ * -----------------------------------------------------------------
+ * - کاشی‌های پایه (CARTO Positron / OpenStreetMap) با Leaflet بارگذاری می‌شوند.
+ * - مسیرها و خودروها روی یک <canvas> شفاف در overlayPane کشیده می‌شوند؛
+ *   بنابراین با جابه‌جایی و بزرگ‌نمایی نقشه هم‌راستا می‌مانند.
+ * - موتور شبیه‌سازی در مختصات محلی متری (x شرق، y جنوب) کار می‌کند؛
+ *   اینجا با یک تبدیل خطی محلی به مختصات نقشه/صفحه نمایش تبدیل می‌شود.
+ * - کلیک/هاور خیابان و چهارراه با hit-testing در فضای صفحه انجام می‌شود
+ *   تا در همهٔ سطح‌های بزرگ‌نمایی راحت باشد.
+ */
+(function (global) {
+  'use strict';
+
+  const TS = global.TrafficSim;
+  const L = global.L;
+  if (!TS) throw new Error('TrafficSim باید قبل از map-renderer بارگذاری شود.');
+  if (!L) throw new Error('Leaflet باید قبل از map-renderer بارگذاری شود.');
+
+  const WALKABLE = ['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street'];
+
+  const COLORS = {
+    free: '#2fa565',
+    busy: '#f2b01f',
+    jam: '#e44538',
+    signal: { green: '#1b9c69', yellow: '#e5a300', red: '#df473b' },
+    selected: 'rgba(26, 115, 232, ',
+    closed: '#c5221f',
+    roadCasing: '#ffffff',
+  };
+
+  function pointSegDist(px, py, a, b) {
+    const vx = b.x - a.x;
+    const vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy;
+    let t = len2 > 1e-9 ? ((px - a.x) * vx + (py - a.y) * vy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const x = a.x + vx * t;
+    const y = a.y + vy * t;
+    return Math.hypot(px - x, py - y);
+  }
+
+  function unit(x, y) {
+    const l = Math.hypot(x, y);
+    return l > 1e-9 ? { x: x / l, y: y / l } : { x: 1, y: 0 };
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.arcTo(x + w, y, x + w, y + rr, rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+    ctx.lineTo(x + rr, y + h);
+    ctx.arcTo(x, y + h, x, y + h - rr, rr);
+    ctx.lineTo(x, y + rr);
+    ctx.arcTo(x, y, x + rr, y, rr);
+    ctx.closePath();
+  }
+
+  function fillRoundRect(ctx, x, y, w, h, r, fill, stroke) {
+    roundRectPath(ctx, x, y, w, h, r);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  class TrafficMapRenderer {
+    constructor(options) {
+      const opts = options || {};
+      this.container = opts.container;
+      this.networkData = opts.network || TS.REAL_NETWORK;
+      this.onTileError = opts.onTileError || null;
+      this.tileErrorReported = false;
+      const districtMode = Boolean(this.networkData.meta.area);
+
+      this.map = L.map(this.container, {
+        zoomControl: false,
+        attributionControl: false,
+        minZoom: districtMode ? 10 : 14,
+        maxZoom: 19,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5,
+        wheelPxPerZoomLevel: 120,
+        preferCanvas: true,
+      });
+
+      // شمای کلی محله (خیابان‌ها، کوچه‌ها و خانه‌ها) از کاشی‌های Google Maps
+      // برای همین محدوده از پیش دانلود شده است (tiles/google-map). هیچ API‌ای
+      // فراخوانی نمی‌شود؛ این یک اسنپ‌شات محلی از لایهٔ پایه است.
+      // جابه‌جایی محدود می‌شود تا بیرون از محدودهٔ پوشش کاشی، نقشهٔ خالی دیده نشود.
+      const b = this.networkData.meta.networkBounds;
+      const networkBounds = L.latLngBounds([b[0], b[1]], [b[2], b[3]]);
+      this.map.setMaxBounds(networkBounds);
+      this.tileLayer = L.tileLayer(districtMode ? 'tiles/google-tehran/{z}/{x}_{y}.png' : 'tiles/google-map/{z}/{x}_{y}.png', {
+        minZoom: districtMode ? 10 : 14,
+        maxZoom: 19,
+        maxNativeZoom: districtMode ? 14 : 19,
+        detectRetina: false,
+        attribution: '&copy; Google Maps',
+      }).addTo(this.map);
+      this.tileLayer.on('tileerror', () => {
+        if (!this.tileErrorReported && this.onTileError) {
+          this.tileErrorReported = true;
+          this.onTileError();
+        }
+      });
+
+      // اسنپ‌شات محلی لایهٔ ترافیک Google Maps (زوم ۱۷). به‌صورت پیش‌فرض
+      // خاموش است و با دکمهٔ G روی نقشه نمایش/پنهان می‌شود.
+      this.googleTrafficLayer = L.tileLayer(districtMode ? 'data/google-traffic-city/14/{x}_{y}.png' : 'data/google-traffic/{z}/{x}_{y}.png', {
+        minZoom: districtMode ? 10 : 14,
+        maxZoom: 19,
+        minNativeZoom: districtMode ? 14 : 17,
+        maxNativeZoom: districtMode ? 14 : 17,
+        bounds: networkBounds,
+        opacity: 0.95,
+        attribution: 'Traffic &copy; Google Maps',
+      });
+      this.googleTrafficVisible = false;
+
+      this.canvas = L.DomUtil.create('canvas', 'leaflet-traffic-overlay');
+      this.canvas.style.position = 'absolute';
+      this.canvas.style.pointerEvents = 'none';
+      this.canvas.style.zIndex = '450';
+      this.canvas.setAttribute('aria-hidden', 'true');
+      this.map.getPane('overlayPane').appendChild(this.canvas);
+      this.ctx = this.canvas.getContext('2d');
+
+      this.dpr = Math.min(2, Math.max(1, global.devicePixelRatio || 1));
+      this.links = null;
+      this.nodes = null;
+      this.actualNodes = null;
+      this.linksByStreet = new Map();
+      this.sim = null;
+      this.screenOrigin = { x: 0, y: 0 };
+      this.pxPerMeter = 1;
+
+      // بستن مرز شبکه در نمای اولیه
+      this._fitToNetwork(false);
+    }
+
+    setNetwork(sim) {
+      if (this.links === sim.links) return;
+      this.sim = sim;
+      this.links = sim.links;
+      this.nodes = sim.nodes;
+      this.actualNodes = sim.network.actualNodes;
+      this.linksByStreet = new Map();
+      for (const link of this.links.values()) {
+        if (!this.linksByStreet.has(link.streetId)) this.linksByStreet.set(link.streetId, []);
+        this.linksByStreet.get(link.streetId).push(link);
+      }
+    }
+
+    fitNetwork() {
+      this._fitToNetwork(true);
+    }
+
+    _fitToNetwork(animate) {
+      const b = this.networkData.meta.networkBounds;
+      const small = this.map.getSize().x < 600;
+      this.map.fitBounds(L.latLngBounds([b[0], b[1]], [b[2], b[3]]), {
+        paddingTopLeft: small ? [12, 88] : [22, 84],
+        paddingBottomRight: small ? [12, 46] : [22, 22],
+        animate: Boolean(animate),
+      });
+    }
+
+    zoomIn() {
+      this.map.zoomIn();
+    }
+    zoomOut() {
+      this.map.zoomOut();
+    }
+    invalidateSize() {
+      this.map.invalidateSize({ pan: false });
+    }
+
+    setGoogleTrafficVisible(visible) {
+      const show = Boolean(visible);
+      if (show === this.googleTrafficVisible) return;
+      this.googleTrafficVisible = show;
+      if (show) this.googleTrafficLayer.addTo(this.map);
+      else this.map.removeLayer(this.googleTrafficLayer);
+    }
+
+    /** به‌روزرسانی تبدیل محلی→صفحه و اندازهٔ canvas؛ در هر فریم صدا زده می‌شود. */
+    _syncView() {
+      const size = this.map.getSize();
+      const dpr = this.dpr;
+      const pixelW = Math.max(1, Math.round(size.x * dpr));
+      const pixelH = Math.max(1, Math.round(size.y * dpr));
+      if (this.canvas.width !== pixelW || this.canvas.height !== pixelH) {
+        this.canvas.width = pixelW;
+        this.canvas.height = pixelH;
+        this.canvas.style.width = size.x + 'px';
+        this.canvas.style.height = size.y + 'px';
+      }
+      const topLeft = this.map.containerPointToLayerPoint([0, 0]);
+      L.DomUtil.setPosition(this.canvas, topLeft);
+
+      this._syncProjection();
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.ctx.clearRect(0, 0, size.x, size.y);
+    }
+
+    /**
+     * تبدیل مختصات محلی به صفحه با تصویر وب‌مرکاتور.
+     * - محور x خطی است.
+     * - محور y در وب‌مرکاتور اندکی غیرخطی است؛ مشتق و جملهٔ دوم حول ORIGIN.
+     *   (خطای این بسط در مقیاس محله کمتر از یک‌دهم پیکسل است.)
+     */
+    _syncProjection() {
+      const zoom = this.map.getZoom();
+      const latRad = (TS.ORIGIN[0] * Math.PI) / 180;
+      const worldWidthPx = 256 * Math.pow(2, zoom);
+      this.screenOrigin = this._originContainerPoint();
+      // مختصات محلی x,y در build_network با ۱۱۱۳۲۰·cos(lat) و ۱۱۰۵۴۰ متر بر درجه ساخته شده‌اند.
+      this.pxPerMeter = Math.max(0.02, worldWidthPx / (360 * 111320 * Math.cos(latRad)));
+      this.pxPerMeterY = Math.max(0.02, worldWidthPx / (360 * 110540 * Math.cos(latRad)));
+      this._originLatRad = latRad;
+    }
+
+    /** مبدأ مختصات محلی در مختصات کانتینر (هماهنگ با pan/zoom لایهت). */
+    _originContainerPoint() {
+      const p = this.map.latLngToContainerPoint([TS.ORIGIN[0], TS.ORIGIN[1]]);
+      return { x: p.x, y: p.y };
+    }
+
+    _screenPoint(pt) {
+      // y در وب‌مرکاتور غیرخطی است: جملهٔ دوم مشتق، خطای حدود ۱٪ در لبه‌های منطقه را حذف می‌کند.
+      const deltaLat = (pt.y / 110540) * (Math.PI / 180);
+      const yScale = this.pxPerMeterY * (1 - 0.5 * Math.tan(this._originLatRad) * deltaLat);
+      return {
+        x: this.screenOrigin.x + pt.x * this.pxPerMeter,
+        y: this.screenOrigin.y + pt.y * yScale,
+      };
+    }
+
+    _screenPolyline(points) {
+      return points.map((p) => this._screenPoint(p));
+    }
+
+    _strokeScreenPolyline(ctx, pts, lineWidth, color, alpha, dash) {
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawSelectedStreet(ctx, options) {
+      const selected = options.selectedStreetId;
+      const hover = options.hoverStreetId;
+      if (hover && hover !== selected) {
+        const links = this.linksByStreet.get(hover);
+        if (links) {
+          for (const link of links) {
+            const pts = this._screenPolyline(link.points);
+            const w = Math.max(8, Math.min(22, link.roadWidth * this.pxPerMeter * 0.9 + 4));
+            this._strokeScreenPolyline(ctx, pts, w, COLORS.selected + '0.10)', 1);
+          }
+        }
+      }
+      if (selected && this.linksByStreet.has(selected)) {
+        for (const link of this.linksByStreet.get(selected)) {
+          const pts = this._screenPolyline(link.points);
+          const w = Math.max(8, Math.min(24, link.roadWidth * this.pxPerMeter * 0.9 + 4));
+          this._strokeScreenPolyline(ctx, pts, w, COLORS.selected + '0.20)', 1);
+        }
+      }
+    }
+
+    _drawClosedCorridors(ctx, sim) {
+      if (!sim.closedStreets.size) return;
+      for (const link of this.links.values()) {
+        if (!sim.isStreetClosed(link.streetId)) continue;
+        const pts = this._screenPolyline(link.points);
+        this._strokeScreenPolyline(ctx, pts, 2.3, COLORS.closed, 0.78, [5, 6]);
+      }
+    }
+
+    _drawFlowRibbons(ctx, sim) {
+      for (const link of this.links.values()) {
+        const flow = sim.linkFlow(link);
+        if (flow.level === 'empty') continue;
+        const pts = this._screenPolyline(link.points);
+        const width = Math.max(3, Math.min(9, link.roadWidth * this.pxPerMeter * 0.38 + 1.6));
+        this._strokeScreenPolyline(ctx, pts, width, COLORS[flow.level], 0.95);
+      }
+    }
+
+    _drawCars(ctx, sim) {
+      const k = this.pxPerMeter;
+      for (const piece of sim.pieces.values()) {
+        for (const car of piece.cars) {
+          const pose = TS.poseAt(piece, Math.max(0, car.s - car.length / 2));
+          const p = this._screenPoint(pose);
+          const lengthPx = Math.max(9, Math.min(18, car.length * k * 1.7));
+          const widthPx = Math.max(4.2, lengthPx * 0.42);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(pose.angle);
+          fillRoundRect(ctx, -lengthPx / 2 + 1, -widthPx / 2 + 1.5, lengthPx, widthPx, 2.5, 'rgba(24,34,29,.26)');
+          fillRoundRect(ctx, -lengthPx / 2, -widthPx / 2, lengthPx, widthPx, 2.4,
+            car.crashed ? '#b83227' : car.color, car.crashed ? '#7d1f19' : 'rgba(38,48,42,.55)');
+          fillRoundRect(ctx, -lengthPx * 0.2, -widthPx * 0.31, lengthPx * 0.4, widthPx * 0.62, 1.4, 'rgba(25,39,34,.62)');
+          fillRoundRect(ctx, lengthPx * 0.1, -widthPx * 0.28, lengthPx * 0.11, widthPx * 0.56, 0.9, 'rgba(200,230,225,.62)');
+          fillRoundRect(ctx, -lengthPx * 0.3, -widthPx * 0.25, lengthPx * 0.085, widthPx * 0.5, 0.8, 'rgba(200,230,225,.35)');
+          ctx.fillStyle = '#ffe6a5';
+          const hr = Math.max(0.8, widthPx * 0.12);
+          ctx.beginPath();
+          ctx.arc(lengthPx / 2 - 1.3, -widthPx * 0.26, hr, 0, Math.PI * 2);
+          ctx.arc(lengthPx / 2 - 1.3, widthPx * 0.26, hr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e64334';
+          ctx.beginPath();
+          ctx.arc(-lengthPx / 2 + 1.2, -widthPx * 0.25, hr * 0.85, 0, Math.PI * 2);
+          ctx.arc(-lengthPx / 2 + 1.2, widthPx * 0.25, hr * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    _drawSignals(ctx, sim) {
+      for (const node of this.actualNodes || []) {
+        if (!node.hasSignal) continue;
+        for (const inLink of node.incomingLinks) {
+          const state = sim.linkSignalState(inLink, sim.time);
+          const color = COLORS.signal[state];
+          const pts = this._screenPolyline(inLink.points);
+          const a = pts[pts.length - 2];
+          const b = pts[pts.length - 1];
+          const h = unit(b.x - a.x, b.y - a.y);
+          const n = { x: -h.y, y: h.x };
+          const x = b.x - h.x * 1.5 + n.x * 5.2;
+          const y = b.y - h.y * 1.5 + n.y * 5.2;
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.17;
+          ctx.beginPath();
+          ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(255,255,255,.96)';
+          ctx.beginPath();
+          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, 3.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.55)';
+          ctx.beginPath();
+          ctx.arc(x - 0.9, y - 0.9, 0.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    _drawClosureIcons(ctx, sim) {
+      if (!sim.closedStreets.size) return;
+      for (const streetId of sim.closedStreets) {
+        const links = (this.linksByStreet.get(streetId) || []).filter((link) => link.signalNode);
+        const pool = links.length ? links : (this.linksByStreet.get(streetId) || []);
+        if (!pool.length) continue;
+        let anchor = pool[0];
+        for (const link of pool) if (link.length > anchor.length) anchor = link;
+        const pose = TS.poseAt(anchor, anchor.length * 0.5);
+        const p = this._screenPoint(pose);
+        ctx.save();
+        ctx.fillStyle = 'rgba(24,22,18,.2)';
+        ctx.beginPath();
+        ctx.arc(p.x + 1, p.y + 2, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.closed;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.fillStyle = COLORS.closed;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        fillRoundRect(ctx, p.x - 5.3, p.y - 2, 10.6, 4, 1.2, '#ffffff');
+        fillRoundRect(ctx, p.x - 19, p.y + 16, 38, 16, 8, COLORS.closed);
+        ctx.fillStyle = '#ffffff';
+        ctx.direction = 'rtl';
+        ctx.font = '700 9.5px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('بسته', p.x, p.y + 24.2);
+        ctx.restore();
+      }
+    }
+
+    _drawHoverNode(ctx, sim, hoverNodeId) {
+      if (!hoverNodeId) return;
+      const node = sim.nodes.get(hoverNodeId);
+      if (!node) return;
+      const p = this._screenPoint(node);
+      ctx.save();
+      ctx.strokeStyle = COLORS.selected + '0.82)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(15, node.radius * this.pxPerMeter + 12), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _incidentAnchor(segmentId) {
+      if (!this.links) return null;
+      for (const link of this.links.values()) {
+        if (link.segId !== segmentId) continue;
+        const p = this._screenPoint(TS.poseAt(link, link.length * 0.5));
+        return { x: p.x, y: p.y, link };
+      }
+      return null;
+    }
+
+    _drawSegmentIncidents(ctx, sim) {
+      const factors = sim.segmentIncidentFactors;
+      if (!factors || !factors.size) return;
+      for (const segmentId of factors.keys()) {
+        const anchor = this._incidentAnchor(segmentId);
+        if (!anchor) continue;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,.96)';
+        ctx.strokeStyle = '#c5221f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(anchor.x, anchor.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#c5221f';
+        ctx.beginPath();
+        ctx.moveTo(anchor.x, anchor.y - 8);
+        ctx.lineTo(anchor.x + 8, anchor.y + 6);
+        ctx.lineTo(anchor.x - 8, anchor.y + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 11px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', anchor.x, anchor.y - 0.5);
+        ctx.fillStyle = '#8c211c';
+        ctx.font = '700 9px Vazirmatn, Tahoma, sans-serif';
+        ctx.fillText('تصادف', anchor.x, anchor.y + 27);
+        ctx.restore();
+      }
+    }
+
+    _drawCrashes(ctx, sim) {
+      if (!sim.collisions || !sim.collisions.length) return;
+      for (const crash of sim.collisions) {
+        const link = sim.links.get(crash.linkId);
+        if (!link) continue;
+        const p = this._screenPoint(TS.poseAt(link, Math.max(0, Math.min(link.length, crash.s))));
+        const pulse = 0.5 + 0.5 * Math.sin(sim.time * 5);
+        ctx.save();
+        ctx.globalAlpha = 0.25 + pulse * 0.2;
+        ctx.fillStyle = '#d93a2b';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 21 + pulse * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff8e8';
+        ctx.strokeStyle = '#b3291f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b3291f';
+        ctx.font = '800 15px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', p.x, p.y - 1);
+        ctx.font = '700 9px Vazirmatn, Tahoma, sans-serif';
+        ctx.fillText('برخورد', p.x, p.y + 25);
+        ctx.restore();
+      }
+    }
+
+    /**
+     * یک فریم از لایهٔ شبیه‌سازی را می‌کشد.
+     * options: { selectedStreetId, hoverStreetId, hoverNodeId, showTraffic }
+     */
+    draw(sim, options) {
+      if (!sim) return;
+      this.setNetwork(sim);
+      this._syncView();
+      const ctx = this.ctx;
+      const opt = options || {};
+
+      this._drawSelectedStreet(ctx, opt);
+      this._drawClosedCorridors(ctx, sim);
+      if (opt.showTraffic !== false) this._drawFlowRibbons(ctx, sim);
+      this._drawCars(ctx, sim);
+      this._drawSignals(ctx, sim);
+      this._drawClosureIcons(ctx, sim);
+      this._drawSegmentIncidents(ctx, sim);
+      this._drawCrashes(ctx, sim);
+      this._drawHoverNode(ctx, sim, opt.hoverNodeId);
+    }
+
+    // ---------------------- برخورد نشانگر ----------------------
+    /** نزدیک‌ترین چهارراه واقعی به نقطهٔ containerPoint (Leaflet) */
+    nodeAtPoint(point) {
+      if (!this.actualNodes) return null;
+      this._syncHitView();
+      let best = null;
+      let bestD = Infinity;
+      for (const node of this.actualNodes) {
+        const p = this._screenPoint(node);
+        const d = Math.hypot(point.x - p.x, point.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = node;
+        }
+      }
+      return best && bestD <= 12 ? best : null;
+    }
+
+    /** خیابان نزدیک به نقطهٔ containerPoint؛ خروجی streetId یا null */
+    streetAtPoint(point) {
+      if (!this.links) return null;
+      this._syncHitView();
+      let bestStreet = null;
+      let bestD = Infinity;
+      for (const link of this.links.values()) {
+        const pts = this._screenPolyline(link.points);
+        let localBest = Infinity;
+        for (let i = 1; i < pts.length; i += 1) {
+          const d = pointSegDist(point.x, point.y, pts[i - 1], pts[i]);
+          if (d < localBest) localBest = d;
+        }
+        const threshold = Math.max(8, link.roadWidth * this.pxPerMeter * 0.5 + 4);
+        if (localBest <= threshold && localBest < bestD) {
+          bestD = localBest;
+          bestStreet = link.streetId;
+        }
+      }
+      return bestStreet;
+    }
+
+    /** نزدیک‌ترین لینک فعال به نقطهٔ کلیک؛ برای افزودن تصادف در همان قطعه */
+    linkAtPoint(point) {
+      if (!this.links) return null;
+      this._syncHitView();
+      let best = null;
+      let bestD = Infinity;
+      for (const link of this.links.values()) {
+        if (!link.directionEnabled) continue;
+        const pts = this._screenPolyline(link.points);
+        let localBest = Infinity;
+        for (let i = 1; i < pts.length; i += 1) {
+          const d = pointSegDist(point.x, point.y, pts[i - 1], pts[i]);
+          if (d < localBest) localBest = d;
+        }
+        const threshold = Math.max(8, link.roadWidth * this.pxPerMeter * 0.5 + 4);
+        if (localBest <= threshold && localBest < bestD) {
+          bestD = localBest;
+          best = link;
+        }
+      }
+      return best;
+    }
+
+    incidentMarkerAtPoint(point) {
+      if (!this.sim || !this.sim.segmentIncidentFactors) return null;
+      for (const segmentId of this.sim.segmentIncidentFactors.keys()) {
+        const anchor = this._incidentAnchor(segmentId);
+        if (anchor && Math.hypot(point.x - anchor.x, point.y - anchor.y) <= 18) return segmentId;
+      }
+      return null;
+    }
+
+    _syncHitView() {
+      // hit-testing ممکن است پیش از اولین draw صدا زده شود.
+      this._syncProjection();
+    }
+  }
+
+  global.TrafficMapRenderer = TrafficMapRenderer;
+  global.TrafficMapRendererClass = TrafficMapRenderer;
+})(typeof window !== 'undefined' ? window : globalThis);

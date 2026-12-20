@@ -1,0 +1,54 @@
+{
+  "source": "Google Maps base map tiles (roadmap, Persian labels) — citywide macro",
+  "bounds": [
+    35.568207,
+    51.08901,
+    35.828472,
+    51.606301
+  ],
+  "zoomRange": [
+    10,
+    14
+  ],
+  "tileRangeByZoom": {
+    "10": [
+      657,
+      658,
+      402,
+      403
+    ],
+    "11": [
+      1314,
+      1317,
+      805,
+      807
+    ],
+    "12": [
+      2629,
+      2635,
+      1610,
+      1614
+    ],
+    "13": [
+      5258,
+      5270,
+      3221,
+      3228
+    ],
+    "14": [
+      10517,
+      10540,
+      6443,
+      6457
+    ]
+  },
+  "paddingTiles": 1,
+  "tileCount": 701,
+  "fetchedAtUTC": "2026-12-19T14:53:45Z",
+  "apiKeyUsed": false,
+  "queryParameters": {
+    "lyrs": "m",
+    "hl": "fa",
+    "gl": "ir"
+  }
+}

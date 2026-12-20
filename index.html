@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7ebe4">
+  <meta name="description" content="دموی تعاملی ترافیک روی نقشهٔ واقعی یوسف‌آباد تهران از OpenStreetMap: خیابان‌های اصلی، فرعی و کوچه با سرعت‌های مجاز واقعی، چراغ‌های چرخه‌ای و امکان بستن خیابان برای دیدن اثر آن روی جریان ترافیک.">
+  <title>ترافیک یوسف‌آباد · نقشهٔ زندهٔ محله</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2322302a'/%3E%3Cpath d='M11 23h42M11 41h42M32 11v42' stroke='%23f8f5ed' stroke-width='5' opacity='.85'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e5b04a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script>
+    (function () {
+      var area = parseInt(new URLSearchParams(window.location.search).get('district') || '0', 10);
+      if (area >= 1 && area <= 22) {
+        window.ACTIVE_DISTRICT = area;
+        document.write('<script src="js/districts/area-' + area + '.js"><\/script>');
+        document.write('<script>window.GOOGLE_TRAFFIC = null;<\/script>');
+      } else {
+        document.write('<script src="js/real-network.js"><\/script>');
+        document.write('<script src="js/google-traffic.js"><\/script>');
+      }
+    })();
+  </script>
+  <script defer src="js/districts-index.js"></script>
+  <script defer src="js/tehran-city.js"></script>
+  <script defer src="js/tehran-city-traffic.js"></script>
+  <script defer src="js/simulation.js"></script>
+  <script defer src="js/scenario-manager.js"></script>
+  <script defer src="js/city-macro.js"></script>
+  <script defer src="js/map-renderer.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="appbar">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="38" height="38">
+            <rect width="48" height="48" rx="13" fill="#22302a"/>
+            <path d="M8 17h32M8 31h32M24 8v32" fill="none" stroke="#f8f5ed" stroke-width="4" opacity=".85"/>
+            <circle cx="24" cy="24" r="5" fill="#e5b04a"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>ترافیک یوسف‌آباد</strong>
+          <small>نقشهٔ زندهٔ محله · دموی شبیه‌سازی</small>
+        </span>
+      </a>
+
+      <div class="search-box" role="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.6 15.6 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <label class="sr-only" for="streetSearch">جست‌وجوی خیابان یا کوچه</label>
+        <input id="streetSearch" type="search" placeholder="جست‌وجوی خیابان یا کوچه…" autocomplete="off" spellcheck="false">
+        <span class="search-scope" aria-hidden="true">کل محله</span>
+      </div>
+
+      <div class="appbar-actions">
+        <span class="app-live" id="headerStatus" role="status"><i aria-hidden="true"></i><span id="headerStatusText">زنده</span></span>
+        <button class="appbar-btn" id="cityBtn" type="button" aria-label="نمای ماکروی کل تهران و انتخاب منطقه">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 12h16.8M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5S14.6 18.1 12 20.5M12 3.5C9.4 5.9 8.1 8.7 8.1 12s1.3 6.1 3.9 8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span class="btn-label">تهران</span>
+        </button>
+        <button class="appbar-btn" id="aboutBtn" type="button" aria-label="دربارهٔ مدل و راهنما">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 10.8v5.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor"/></svg>
+          <span class="btn-label">دربارهٔ مدل</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- پنل کناری: در RTL سمت راست -->
+      <aside class="sidebar" id="sidebar" aria-label="کنترل‌های شبیه‌سازی و خیابان‌ها">
+        <section class="clock-panel" aria-labelledby="timeHeading">
+          <div class="clock-top">
+            <div>
+              <span class="mini-label" id="timeHeading">ساعت شبیه‌سازی</span>
+              <div class="clock-line">
+                <strong class="clock-display" id="clockDisplay">۱۸:۰۰</strong>
+                <span class="phase-chip" id="phaseChip" data-tone="peak">اوج عصر</span>
+              </div>
+            </div>
+            <button class="play-btn" id="playBtn" type="button" aria-label="توقف شبیه‌سازی" title="توقف / ادامه">
+              <svg class="icon-pause" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+              <svg class="icon-play" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" hidden><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z" fill="currentColor"/></svg>
+            </button>
+          </div>
+
+          <label class="sr-only" for="hourRange">ساعت شبانه‌روز</label>
+          <input type="range" id="hourRange" class="range hour-range" min="0" max="1435" step="5" value="1080" aria-label="ساعت شبانه‌روز">
+          <div class="range-ticks" aria-hidden="true"><span>۰۰</span><span>۰۶</span><span>۱۲</span><span>۱۸</span><span>۲۴</span></div>
+
+          <div class="clock-tools">
+            <div class="preset-row" role="group" aria-label="پرش سریع به ساعت‌های نمونه">
+              <button class="preset-btn" type="button" data-hour="3" aria-label="۰۳:۰۰ بامداد" aria-pressed="false" title="بامداد">۰۳:۰۰</button>
+              <button class="preset-btn" type="button" data-hour="8" aria-label="۰۸:۰۰ صبح" aria-pressed="false" title="صبح">۰۸:۰۰</button>
+              <button class="preset-btn" type="button" data-hour="13" aria-label="۱۳:۰۰ ظهر" aria-pressed="false" title="ظهر">۱۳:۰۰</button>
+              <button class="preset-btn" type="button" data-hour="18" aria-label="۱۸:۰۰ عصر" aria-pressed="true" title="عصر">۱۸:۰۰</button>
+              <button class="preset-btn" type="button" data-hour="22" aria-label="۲۲:۰۰ شب" aria-pressed="false" title="شب">۲۲:۰۰</button>
+            </div>
+            <label class="speed-select-wrap">
+              <span class="sr-only">سرعت شبیه‌سازی</span>
+              <select id="simSpeedSelect" class="speed-select" aria-label="سرعت شبیه‌سازی">
+                <option value="1">۱×</option>
+                <option value="2">۲×</option>
+                <option value="4" selected>۴×</option>
+                <option value="8">۸×</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="clock-foot">
+            <span>ورود مورد انتظار: <b id="demandNowSmall">≈ ۲٬۹۳۵</b> خودرو/ساعت</span>
+            <span>روز کاری</span>
+          </div>
+        </section>
+
+        <div class="panel-tabs" role="tablist" aria-label="بخش‌های پنل">
+          <button class="tab-btn is-active" id="tab-btn-streets" role="tab" type="button" aria-selected="true" aria-controls="tab-streets" data-tab="streets" tabindex="0">خیابان‌ها <span class="tab-count" id="streetCount">۱۵</span></button>
+          <button class="tab-btn" id="tab-btn-sim" role="tab" type="button" aria-selected="false" aria-controls="tab-sim" data-tab="sim" tabindex="-1">تنظیمات</button>
+          <button class="tab-btn" id="tab-btn-impact" role="tab" type="button" aria-selected="false" aria-controls="tab-impact" data-tab="impact" tabindex="-1">اثر سناریو <span class="tab-dot" id="impactDot" hidden aria-hidden="true"></span></button>
+        </div>
+
+        <div class="tab-panels">
+          <!-- تب خیابان‌ها -->
+          <section class="tab-panel" id="tab-streets" role="tabpanel" aria-labelledby="tab-btn-streets">
+            <div class="tab-intro">
+              <div>
+                <h2>خیابان‌ها و کوچه‌ها</h2>
+                <p>یک خیابان را انتخاب کن؛ حداکثر سرعت رسمی‌اش را ببین. برای تصادف یا تغییر تقاضا/جهت، روی همان خیابان در نقشه کلیک کن.</p>
+              </div>
+            </div>
+
+            <div class="selected-street" id="selectedStreetCard">
+              <div class="selected-head">
+                <div class="selected-title">
+                  <span class="class-badge class-arterial" id="selectedClass">اصلی</span>
+                  <strong id="selectedName">خیابان سید جمال‌الدین اسدآبادی</strong>
+                </div>
+              </div>
+              <p class="selected-sub" id="selectedSub">خیابان اصلی · ۷ قطعه · سرعت پیش‌فرض ۵۰ km/h</p>
+
+              <p class="selected-speed-static">حداکثر سرعت از دادهٔ اصلی: <b id="selectedSpeedValue">۵۰</b> <small>km/h</small> <span id="selectedSpeedSource" class="speed-source"></span></p>
+              <p class="selected-note" id="selectedNote">برای تصادف یا تغییر تقاضا، روی خود خیابان در نقشه کلیک کن؛ برای زمان‌بندی چراغ، روی نقطهٔ چراغ کلیک کن.</p>
+            </div>
+
+            <div id="streetList" class="street-list" role="group" aria-label="فهرست خیابان‌ها و کوچه‌ها"></div>
+            <p class="search-empty" id="streetSearchEmpty" hidden>خیابانی با این نام پیدا نشد. عبارت دیگری را امتحان کن.</p>
+            <p class="panel-note">همهٔ معابر قابل‌رانندگی کادر مرکزی یوسف‌آباد از OpenStreetMap فعال‌اند؛ یک‌طرفه‌ها از دادهٔ OSM پیروی می‌کنند و حداکثر سرعت‌ها از تگ‌های <span dir="ltr">maxspeed</span> (و در نبود آن، پیش‌فرض ردهٔ راه) آمده‌اند.</p>
+          </section>
+
+          <!-- تب تنظیمات -->
+          <section class="tab-panel" id="tab-sim" role="tabpanel" aria-labelledby="tab-btn-sim" hidden>
+            <div class="tab-intro">
+              <div>
+                <h2>تنظیمات شبیه‌سازی</h2>
+                <p>تقاضا و زمان‌بندی چراغ‌ها را تغییر بده؛ نتیجه بلافاصله روی نقشه دیده می‌شود.</p>
+              </div>
+            </div>
+
+            <div class="demand-block">
+              <div class="block-head">
+                <h3>ضربان تقاضا</h3>
+                <span class="card-kicker">خودرو / ساعت</span>
+              </div>
+              <svg id="demandChart" class="demand-chart" viewBox="0 0 320 132" role="img" aria-label="نمودار نرخ ورود مورد انتظار خودرو در ساعات شبانه‌روز با سه قلهٔ صبح، ظهر و عصر"></svg>
+              <div class="demand-foot">
+                <span class="demand-now">اکنون <strong id="demandNow">≈ ۲٬۹۳۵</strong> <span>خودرو/ساعت</span></span>
+                <span class="demand-peak" id="demandPeakNote">بیشینه ۲٬۹۳۵</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="param-head">
+                <label class="param-label" for="demandRange">ضریب تقاضا</label>
+                <span class="param-value"><output id="demandOut" for="demandRange">۱۰۰</output><small>٪</small></span>
+              </div>
+              <input type="range" class="range" id="demandRange" min="40" max="150" step="5" value="100" aria-label="ضریب تقاضا بر حسب درصد">
+            </div>
+            <div class="setting-row">
+              <div class="param-head">
+                <label class="param-label" for="cycleRange">طول چرخهٔ چراغ</label>
+                <span class="param-value"><output id="cycleOut" for="cycleRange">۶۰</output><small>ثانیه</small></span>
+              </div>
+              <input type="range" class="range" id="cycleRange" min="40" max="100" step="5" value="60" aria-label="طول چرخهٔ چراغ راهنمایی بر حسب ثانیه">
+            </div>
+            <div class="setting-row">
+              <div class="param-head">
+                <label class="param-label" for="greenRange">سهم سبز شرقی–غربی</label>
+                <span class="param-value"><output id="greenOut" for="greenRange">۵۶</output><small>٪</small></span>
+              </div>
+              <input type="range" class="range" id="greenRange" min="40" max="70" step="2" value="56" aria-label="سهم سبز جهت شرقی غربی از زمان سبز چرخه">
+            </div>
+
+            <p class="settings-note">حداکثر سرعت هر خیابان از دادهٔ اصلی (maxspeed OSM) نمایش داده می‌شود و قابل ویرایش نیست. زرد هر فاز ۳ ثانیه و تمام‌قرمز ۱ ثانیه است. برخورد خودکار بین خودروهای در حال حرکت با نرخ حدودی ۳۰ بر میلیون خودرو‑کیلومتر رخ می‌دهد و هر برخورد ۴ دقیقه قطعه را مسدود می‌کند.</p>
+            <button class="secondary-btn" id="resetBtn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8.2 8.2 0 0 0-15.2-2.1M4 4v5h5M4 13a8.2 8.2 0 0 0 15.2 2.1M20 20v-5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              شروع دوباره از همین ساعت
+            </button>
+          </section>
+
+          <!-- تب سناریو -->
+          <section class="tab-panel" id="tab-scenario" role="tabpanel" aria-labelledby="tab-btn-scenario" hidden>
+            <div class="tab-intro">
+              <div>
+                <h2>سناریوی خیابان</h2>
+                <p>برای خیابان انتخاب‌شده تصادف، تغییر تقاضا، زمان چراغ یا جهت خیابان بساز و اثرش را ببین.</p>
+              </div>
+            </div>
+
+            <div class="scenario-street">
+              <span class="class-badge class-arterial" id="scenarioStreetClass">اصلی</span>
+              <div>
+                <strong id="scenarioStreetName">خیابان سید جمال‌الدین اسدآبادی</strong>
+                <p id="scenarioStreetMeta">سناریوها روی همین خیابان اعمال می‌شوند</p>
+              </div>
+            </div>
+
+            <div class="scenario-block">
+              <h3>تصادف موقت</h3>
+              <p>ظرفیت و سرعت این خیابان موقتاً کم می‌شود و بعد از مدت انتخابی خودکار رفع می‌شود.</p>
+              <div class="scenario-control-row">
+                <label for="incidentDuration">زمان تا رفع</label>
+                <select id="incidentDuration">
+                  <option value="120">۲ دقیقه</option>
+                  <option value="300">۵ دقیقه</option>
+                  <option value="600">۱۰ دقیقه</option>
+                </select>
+                <button class="scenario-btn scenario-btn-danger" id="incidentBtn" type="button">افزودن تصادف</button>
+              </div>
+              <p class="scenario-status" id="incidentStatus"></p>
+            </div>
+
+            <div class="scenario-block">
+              <h3>تقاضای این خیابان</h3>
+              <p>ورود خودرو از دروازه‌های این خیابان را کم یا زیاد کن؛ تقاضای کل بین دروازه‌های دیگر توزیع می‌شود.</p>
+              <div class="param-head">
+                <label for="scenarioDemandRange">ضریب تقاضا</label>
+                <span class="param-value"><output id="scenarioDemandOut" for="scenarioDemandRange">۱۰۰</output><small>٪</small></span>
+              </div>
+              <input type="range" class="range" id="scenarioDemandRange" min="40" max="180" step="5" value="100" aria-label="ضریب تقاضای خیابان انتخاب‌شده">
+              <p class="scenario-status" id="demandStatus"></p>
+            </div>
+
+            <div class="scenario-block">
+              <h3>زمان چراغ‌ها</h3>
+              <p>برای تقاطع‌های چراغ‌دار همین خیابان، زمان سبز محور خیابان را بلندتر یا کوتاه‌تر کن.</p>
+              <div id="signalControls" class="signal-controls"></div>
+              <p class="scenario-status" id="signalStatus"></p>
+            </div>
+
+            <div class="scenario-block">
+              <h3>جهت خیابان</h3>
+              <p>یک‌طرفه یا دوطرفه‌کردن و معکوس‌کردن جهت، مسیرهای عبوری و خیابان‌های اطراف را تغییر می‌دهد.</p>
+              <label class="scenario-select-label" for="directionMode">وضعیت جهت‌دهی</label>
+              <select id="directionMode" class="scenario-select"></select>
+              <p class="scenario-status" id="directionStatus"></p>
+            </div>
+
+            <div class="scenario-block scenario-active-block">
+              <h3>سناریوهای فعال</h3>
+              <div id="scenarioList" class="scenario-list"></div>
+              <p class="scenario-status" id="scenarioEmpty">هنوز سناریویی فعال نیست.</p>
+              <button class="secondary-btn" id="clearScenariosBtn" type="button">پاک‌کردن همهٔ سناریوها</button>
+            </div>
+          </section>
+
+          <!-- تب اثر سناریو -->
+          <section class="tab-panel" id="tab-impact" role="tabpanel" aria-labelledby="tab-btn-impact" hidden>
+            <div class="impact-empty" id="impactEmpty">
+              <span class="impact-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 19V9m7 10V5m7 14v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 19.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <h2>هنوز سناریویی اعمال نکرده‌ای</h2>
+              <p>روی یک خیابان در نقشه کلیک کن و تصادف یا تغییر تقاضا/جهت بساز؛ برای زمان چراغ روی خود چراغ کلیک کن. اینجا اثر آن را با «قبل از تغییر» مقایسه می‌کنیم.</p>
+              <button class="secondary-btn" id="impactGoStreets" type="button">رفتن به خیابان‌ها</button>
+            </div>
+            <div id="impactLive" hidden>
+              <div class="impact-head">
+                <span class="kicker">آخرین سناریو</span>
+                <h2 id="impactTitle">اثر سناریو</h2>
+                <p class="impact-sub" id="impactSub">۳۰ ثانیه از تغییر · مقایسه با لحظهٔ قبل</p>
+              </div>
+              <div class="impact-rows" id="impactRows"></div>
+              <p class="impact-hint">این مقایسه لحظه‌ای است؛ بعد از چند ثانیه موج تغییر در شبکه پخش می‌شود و اعداد پایدارتر می‌شوند. اگر دوباره تغییری بدهی، مبنای مقایسه به‌روز می‌شود.</p>
+              <button class="secondary-btn" id="impactBackToStreets" type="button">بازگشت به خیابان‌ها</button>
+            </div>
+          </section>
+        </div>
+
+        <footer class="sidebar-foot">
+          <span>داده‌ها نمایشی‌اند · همه‌چیز در مرورگر</span>
+          <span>نسخهٔ ۰٫۷٫۱</span>
+        </footer>
+      </aside>
+
+      <!-- نقشه -->
+      <section class="map-viewport" id="mapViewport" aria-label="نقشهٔ ترافیک محلهٔ یوسف‌آباد">
+        <div class="real-map" id="realMap" role="application" aria-label="نقشهٔ تعاملی یوسف‌آباد؛ برای جابه‌جایی نقشه بکش و با چرخ ماوس بزرگ‌نمایی کن"></div>
+        <div class="map-tooltip" id="mapTooltip" role="tooltip" aria-hidden="true"></div>
+        <div class="map-action" id="mapActionPopover" role="dialog" aria-modal="false" aria-label="عملیات روی نقشه" hidden>
+          <button class="map-action-close" id="mapActionClose" type="button" aria-label="بستن عملیات">×</button>
+          <div id="mapActionBody"></div>
+        </div>
+        <div class="paused-badge" id="pausedBadge" hidden>توقف موقت</div>
+
+        <div class="map-kpis" role="group" aria-label="شاخص‌های لحظه‌ای شبکه">
+          <div class="map-kpi">
+            <span class="map-kpi-label">در شبکه</span>
+            <span class="map-kpi-value"><b id="statActive">۰</b><small>خودرو</small></span>
+          </div>
+          <div class="map-kpi">
+            <span class="map-kpi-label">سرعت میانگین</span>
+            <span class="map-kpi-value"><b id="statSpeed">—</b><small>km/h</small></span>
+          </div>
+          <div class="map-kpi">
+            <span class="map-kpi-label">کند یا متوقف</span>
+            <span class="map-kpi-value"><b id="statSlow">۰</b><small>٪</small></span>
+          </div>
+          <div class="map-kpi">
+            <span class="map-kpi-label">خارج‌شده</span>
+            <span class="map-kpi-value"><b id="statExited">۰</b><small>خودرو</small></span>
+          </div>
+        </div>
+
+        <div class="map-controls" role="group" aria-label="کنترل‌های نقشه">
+          <button class="map-ctrl" id="zoomInBtn" type="button" aria-label="بزرگ‌نمایی نقشه" title="بزرگ‌نمایی">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+          <button class="map-ctrl" id="zoomOutBtn" type="button" aria-label="کوچک‌نمایی نقشه" title="کوچک‌نمایی">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+          <button class="map-ctrl" id="fitViewBtn" type="button" aria-label="بازگشت به نمای کامل محله" title="نمای کامل محله">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v3M12 17v3M4 12h3M17 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+          <button class="map-ctrl" id="layersBtn" type="button" aria-pressed="true" aria-label="نمایش لایهٔ ترافیک" title="لایهٔ ترافیک: نمایش / پنهان">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m12 4 8 4-8 4-8-4 8-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="map-ctrl map-ctrl-g" id="googleTrafficBtn" type="button" aria-pressed="false" aria-label="نمایش لایهٔ اصلی ترافیک Google Maps (اسنپ‌شات)" title="لایهٔ اصلی ترافیک Google Maps (اسنپ‌شات)">
+            <span class="ctrl-g" aria-hidden="true">G</span>
+          </button>
+          <button class="map-ctrl" id="fullBtn" type="button" aria-label="نمایش تمام‌صفحهٔ نقشه" title="تمام‌صفحه">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="map-legend-card" id="legendCard">
+          <button class="legend-head" id="legendToggle" type="button" aria-expanded="true" aria-controls="legendBody">
+            <span>راهنمای نقشه</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="legend-body" id="legendBody">
+            <div class="legend-row">
+              <span class="legend-traffic"><i class="lg-dot free"></i><i class="lg-dot busy"></i><i class="lg-dot jam"></i></span>
+              <span>جریان: روان / کُند / سنگین</span>
+            </div>
+            <div class="legend-row"><i class="legend-line selected"></i><span>خیابان انتخاب‌شده</span></div>
+            <div class="legend-row"><i class="legend-line closed"></i><span>خیابان بسته</span></div>
+            <div class="legend-row"><span class="legend-signal"><i></i><i></i><i></i></span><span>چراغ هر ورودی: سبز / زرد / قرمز</span></div>
+            <div class="legend-row legend-road-row">
+              <span class="legend-roads"><i class="road-arterial"></i><i class="road-collector"></i><i class="road-alley"></i></span>
+              <span>اصلی / فرعی / کوچه</span>
+            </div>
+            <div class="legend-row legend-google-row">
+              <span class="legend-google-badge" aria-hidden="true">G</span>
+              <span id="googleLegendNote">اسنپ‌شات ترافیک Google Maps</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-attribution" id="mapAttribution">
+          <span class="attr-full">نقشهٔ پایه: © <a href="https://www.google.com/maps/@35.732324,51.406079,16z" target="_blank" rel="noopener">Google Maps</a> (اسنپ‌شات محلی) · شبکهٔ خیابان‌ها: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ترافیک: اسنپ‌شات Google Maps</span>
+          <span class="attr-short">© <a href="https://www.google.com/maps/@35.732324,51.406079,16z" target="_blank" rel="noopener">Google</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
+        </div>
+        <div class="map-toast" id="mapToast" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- گفت‌وگوی راهنمای مدل -->
+  <dialog class="about-dialog" id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <div>
+          <span class="section-kicker">راهنمای مدل</span>
+          <h2 id="aboutTitle">این نقشه چطور کار می‌کند؟</h2>
+        </div>
+        <button class="dialog-close" id="aboutClose" type="button" aria-label="بستن راهنما">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="about-grid">
+          <article class="about-card">
+            <span class="about-tag">۰۱ · ورود پواسون ناهمگن</span>
+            <h3>تعداد خودروها با ریتم روز</h3>
+            <p>در هر گام ۰٫۰۵ ثانیه‌ای، تعداد ورودی هر دروازه از توزیع پواسون با میانگین λ(t)·سهم دروازه·Δt نمونه‌گیری می‌شود. λ(t) از یک پایهٔ ثابت و سه قلهٔ گاوسی ساخته شده است.</p>
+            <code dir="ltr">λ(t) = 90 + 1050·G(7.75, 1.05) + 520·G(13.25, 1.6) + 1400·G(18.2, 1.15)</code>
+            <p class="about-small">اگر خیابانی بسته شود، سهم دروازه‌های باز دوباره نرمال می‌شود تا کل تقاضا حفظ شود.</p>
+          </article>
+          <article class="about-card">
+            <span class="about-tag">۰۲ · مدل IDM</span>
+            <h3>فاصله، شتاب و صف</h3>
+            <p>هر راننده سرعت مطلوب و واکنش خودش را دارد. مدل IDM فاصلهٔ ایمن را از خودروی جلو و خط ایست نگه می‌دارد. خودروها مستقیم یا راست را ترجیح می‌دهند؛ چپ‌گرد فقط وقتی هیچ گزینهٔ مستقیم/راستی نباشد ممکن است؛ دورزدن مدل نمی‌شود.</p>
+            <code dir="ltr">a = a_max · [1 − (v / v0)^4 − (s* / gap)^2]</code>
+            <p class="about-small">a_max = 1.4 m/s²، ترمز راحت 2.2 m/s²، فاصلهٔ ایمن 2.2 m، زمان واکنش 1.15 s.</p>
+          </article>
+          <article class="about-card">
+            <span class="about-tag">۰۳ · سلسله‌مراتب خیابان</span>
+            <h3>اصلی، فرعی و کوچه</h3>
+            <p>در صفحهٔ پیش‌فرض یوسف‌آباد، این شبکه همهٔ ۵۳ خیابان و کوچهٔ کادر مرکزی را دارد: ۳ خیابان اصلی، ۷ فرعی و ۴۳ کوچه. صفحهٔ هر منطقه (`?district=N`) شبکهٔ کامل معابر قابل‌رانندگی همان منطقه را بارگذاری می‌کند. حداکثر سرعت هر خیابان از تگ <span dir="ltr">maxspeed</span> دادهٔ OpenStreetMap آمده و در صورت نبود تگ، پیش‌فرض ردهٔ راه استفاده شده است؛ این عدد فقط نمایش داده می‌شود و قابل ویرایش نیست. تگ‌های <span dir="ltr">oneway</span> رعایت شده‌اند و هر یک‌طرفه‌بودن دستی از پاپ‌اور خیابان تنظیم می‌شود.</p>
+            <p class="about-small">۸۸ تقاطع، ۱۹ دروازهٔ ورود، ۱۷۲ قطعهٔ راه (۲۱۴ لینک فعال از ۳۴۴ جهت هندسی) و ۳۷۱ اتصال فعال. ۷ تقاطع چراغ‌دارند (تلاقی دو خیابان اصلی/فرعی) و ۸۱ تقاطع دیگر بدون چراغ‌اند. نقشهٔ پایه، اسنپ‌شات محلی Google Maps از خیابان‌ها، کوچه‌ها و خانه‌هاست.</p>
+          </article>
+          <article class="about-card">
+            <span class="about-tag">۰۴ · سناریو روی نقشه</span>
+            <h3>روی خیابان یا چراغ کلیک کن</h3>
+            <p>روی هر نقطه از خیابان یا کوچه کلیک کن تا تصادف همان قطعه (۲ دقیقه با رفع خودکار)، تقاضا ±۲۰٪ یا جهت خیابان را عوض کنی. روی چراغ‌های چهارراه کلیک کن تا زمان سبز فاز افقی را کم/زیاد کنی و روی نشانگر تصادف کلیک کن تا زمان باقی‌مانده را ببینی و رفعش کنی. منوی دائمی سناریو حذف شده است. جدا از این، خودروهای در حال حرکت هم به‌صورت تصادفی و با نرخ حدودی ۳۰ برخورد در هر میلیون خودرو‑کیلومتر با هم برخورد می‌کنند؛ هر برخورد حدود ۴ دقیقه دو خودرو و قطعه را مسدود می‌کند.</p>
+            <p class="about-small">مسیرها با توجه به زمان سفر، ازدحام و تصادف دوباره انتخاب می‌شوند و در هر تقاطع همهٔ گردش‌های مجاز (از جمله چپ) حق انتخاب دارند. «اثر سناریو» شاخص‌های شبکه را با لحظهٔ قبل از آخرین تغییر مقایسه می‌کند. حداکثر سرعت‌ها از maxspeed دادهٔ اصلی می‌آیند و اسلایدر ویرایش ندارند.</p>
+          </article>
+        </div>
+        <div class="about-caveat">
+          <strong>این یک مدل نمایشی است، نه پیش‌بینی ترافیک واقعی.</strong> نقشهٔ پایه و لایهٔ ترافیک، اسنپ‌شات‌های محلی Google Maps هستند (بدون API)؛ شبکهٔ خیابان‌ها، نام‌ها و سرعت‌های مجاز از OpenStreetMap آمده و تقاضا و زمان‌بندی چراغ‌ها مصنوعی‌اند. ضریب‌های سرعت از رنگ‌های لایهٔ ترافیک Google تخمین زده شده‌اند (Google Maps سرعت عددی نمی‌دهد) و پوشش Google فقط ۱۳ خیابان از ۵۳ خیابان است. چراغ‌ها فقط در ۷ تقاطعِ تلاقی دو خیابان اصلی/فرعی گذاشته شده‌اند؛ OSM در این محدوده سیگنالی ثبت نکرده و این گزینش هنوز تأیید میدانی نشده است. نمای «تهران» دادهٔ ماکروی ۲۲ منطقه و راه‌های major را دارد؛ شبیه‌سازی خرد برای هر ۲۲ منطقه از طریق دکمهٔ «نمایش جریان ترافیک منطقه» در نمای تهران در دسترس است. در هر تقاطع همهٔ گردش‌های مجاز (شامل چپ‌گرد) ممکن است؛ زمان‌بندی، تعارض گردش‌ها و بزرگراه ساده‌سازی شده‌اند؛ عابر پیاده، پارک حاشیه‌ای، اتوبوس و خطوط ویژه مدل نشده‌اند.
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- نمای ماکروی کل تهران -->
+  <dialog class="city-dialog" id="cityDialog" aria-labelledby="cityTitle">
+    <div class="city-dialog-inner">
+      <div class="city-dialog-head">
+        <div>
+          <span class="section-kicker">نمای ماکرو · ۲۲ منطقه</span>
+          <h2 id="cityTitle">تهران، روی نقشه</h2>
+          <p>یک منطقه را انتخاب کن تا داده‌های ماکرو و وضعیت ترافیک Google را ببینی و جریان خیابان‌به‌خیابان همان منطقه را با شبکهٔ کامل معابر باز کنی.</p>
+        </div>
+        <button class="dialog-close" id="cityClose" type="button" aria-label="بستن نمای تهران">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="city-grid">
+        <div class="city-map-wrap">
+          <div class="city-map" id="cityMap" role="application" aria-label="نقشهٔ ماکروی تهران با مرز ۲۲ منطقه؛ برای انتخاب، روی یک منطقه کلیک کن"></div>
+          <div class="city-map-foot">
+            <span class="city-traffic-legend"><i aria-hidden="true"></i>رنگ منطقه: شاخص ترافیک Google (سبز = روان‌تر)</span>
+            <button class="scenario-btn" id="citySpeedBtn" type="button" aria-pressed="false">لایهٔ حداکثر سرعت</button>
+          </div>
+        </div>
+        <aside class="city-info" aria-label="اطلاعات منطقه و جست‌وجوی سرعت خیابان">
+          <p class="city-summary" id="citySummary"></p>
+          <p class="scenario-status" id="cityDistrictEmpty">برای شروع، یک منطقه را روی نقشه انتخاب کن.</p>
+          <div class="city-district-info" id="cityDistrictInfo" hidden>
+            <span class="about-tag">منطقهٔ شهرداری</span>
+            <h3 id="cityDistrictName"></h3>
+            <div id="cityDistrictFacts" class="city-facts"></div>
+            <button class="scenario-btn" id="cityEnterMicroBtn" type="button" hidden>باز کردن شبیه‌سازی خرد یوسف‌آباد</button>
+          </div>
+          <div class="city-search">
+            <label for="cityStreetSearch">حداکثر سرعت خیابان‌ها در کل تهران</label>
+            <input type="search" id="cityStreetSearch" placeholder="نام خیابان یا بزرگراه…" autocomplete="off">
+            <p class="scenario-status" id="cityStreetResultNote"></p>
+            <div id="cityStreetResults" class="city-street-results"></div>
+          </div>
+          <p class="city-source-note">منبع سرعت: تگ <span dir="ltr">maxspeed</span> در OpenStreetMap برای راه‌های major (بزرگراه، اصلی، فرعی). ترافیک: اسنپ‌شات لایهٔ Google Maps، بدون API. این دادهٔ زنده نیست.</p>
+        </aside>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">برای اجرای شبیه‌سازی، جاوااسکریپت مرورگر را روشن کن.</div>
+  </noscript>
+</body>
+</html>
