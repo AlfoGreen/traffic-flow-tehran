@@ -1780,7 +1780,9 @@
     const strong = document.querySelector('.brand-copy strong');
     const small = document.querySelector('.brand-copy small');
     if (strong) strong.textContent = 'ترافیک ' + activeInfo.name;
-    if (small) small.textContent = 'جریان پیوسته · با جابه‌جایی نقشه منطقه عوض می‌شود';
+    if (small) small.textContent = 'در نمای دور، ترافیک مناطق اطراف هم دیده می‌شود';
+    el.fitViewBtn.title = 'نمای منطقه و اطراف';
+    el.fitViewBtn.setAttribute('aria-label', 'نمای منطقه و اطراف');
     const live = document.getElementById('headerStatusText');
     if (live) live.textContent = 'زنده · ' + activeInfo.name;
   }
@@ -1799,6 +1801,7 @@
     showToast('در حال بارگذاری جریان ' + (activeInfo ? activeInfo.name : 'منطقهٔ جدید') + '…');
     const map = state.renderer.map;
     const currentArea = () => {
+      if (map.getZoom() < window.TRAFFIC_CAR_ZOOM) return null;
       const center = map.getCenter();
       return districtAtPoint(center.lat, center.lng);
     };
@@ -1867,7 +1870,7 @@
   function scheduleDistrictSwitch() {
     window.clearTimeout(districtSwitchTimer);
     districtSwitchTimer = window.setTimeout(() => {
-      if (state.autoSwitching) return;
+      if (state.autoSwitching || state.renderer.map.getZoom() < window.TRAFFIC_CAR_ZOOM) return;
       const center = state.renderer.map.getCenter();
       const area = districtAtPoint(center.lat, center.lng);
       if (area && area !== ACTIVE_DISTRICT) switchDistrictInPlace(area, true);
@@ -1914,11 +1917,13 @@
         showToast('بارگیری نقشهٔ پایه ممکن نشد؛ لایهٔ شبیه‌سازی فعال است.');
       },
     });
-    if (ACTIVE_DISTRICT) {
-      state.viewportTraffic = new window.ViewportTraffic(state.renderer.map, CITY.districts, {
-        area: ACTIVE_DISTRICT, demand: params.demandFactor, speed: state.speed,
-      });
-    }
+    const [south, west, north, east] = TS.REAL_NETWORK.meta.networkBounds;
+    state.viewportTraffic = new window.ViewportTraffic(state.renderer.map, CITY.districts, {
+      area: ACTIVE_DISTRICT,
+      demand: params.demandFactor,
+      speed: state.speed,
+      localBounds: ACTIVE_DISTRICT ? null : window.L.latLngBounds([south, west], [north, east]),
+    });
     buildStreetList();
     buildImpactRows();
     updateGoogleLegendNote();

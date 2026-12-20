@@ -80,13 +80,17 @@
       this.networkData = opts.network || TS.REAL_NETWORK;
       this.onTileError = opts.onTileError || null;
       this.tileErrorReported = false;
-      const districtMode = this.districtMode = Boolean(this.networkData.meta.area);
+      this.districtMode = Boolean(this.networkData.meta.area);
+      const city = global.TEHRAN_CITY;
+      const [south, west, north, east] = city.meta.bounds;
+      const cityBounds = L.latLngBounds([south, west], [north, east]);
 
       this.map = L.map(this.container, {
         zoomControl: false,
         attributionControl: false,
-        minZoom: districtMode ? 10 : 14,
+        minZoom: 10,
         maxZoom: 19,
+        maxBounds: cityBounds.pad(0.04),
         zoomSnap: 0.25,
         zoomDelta: 0.5,
         wheelPxPerZoomLevel: 120,
@@ -95,20 +99,12 @@
         markerZoomAnimation: false,
       });
 
-      // شمای کلی محله (خیابان‌ها، کوچه‌ها و خانه‌ها) از کاشی‌های Google Maps
-      // برای همین محدوده از پیش دانلود شده است (tiles/google-map). هیچ API‌ای
-      // فراخوانی نمی‌شود؛ این یک اسنپ‌شات محلی از لایهٔ پایه است.
-      // جابه‌جایی محدود می‌شود تا بیرون از محدودهٔ پوشش کاشی، نقشهٔ خالی دیده نشود.
-      const b = this.networkData.meta.networkBounds;
-      const networkBounds = L.latLngBounds([b[0], b[1]], [b[2], b[3]]);
-      // در حالت جریان یکپارچه، قفل‌کردن نقشه به مرز یک منطقه مانع رفتن به منطقهٔ
-      // مجاور می‌شد؛ برای همین در نمای منطقه‌ای maxBounds تعیین نمی‌شود.
-      if (!districtMode) this.map.setMaxBounds(networkBounds);
-      this.tileLayer = L.tileLayer(districtMode ? 'tiles/google-tehran/{z}/{x}_{y}.png' : 'tiles/google-map/{z}/{x}_{y}.png', {
-        minZoom: districtMode ? 10 : 14,
+      this.tileLayer = L.tileLayer('tiles/google-tehran/{z}/{x}_{y}.png', {
+        bounds: cityBounds,
+        minZoom: 10,
         maxZoom: 19,
-        maxNativeZoom: districtMode ? 14 : 19,
-        detectRetina: false,
+        maxNativeZoom: 14,
+        zIndex: 1,
         attribution: '&copy; Google Maps',
       }).addTo(this.map);
       this.tileLayer.on('tileerror', () => {
@@ -118,24 +114,53 @@
         }
       });
 
-      // اسنپ‌شات محلی لایهٔ ترافیک Google Maps (زوم ۱۷). به‌صورت پیش‌فرض
-      // خاموش است و با دکمهٔ G روی نقشه نمایش/پنهان می‌شود.
-      const trafficBounds = districtMode && global.TEHRAN_CITY
-        ? L.latLngBounds(
-          [global.TEHRAN_CITY.meta.bounds[0], global.TEHRAN_CITY.meta.bounds[1]],
-          [global.TEHRAN_CITY.meta.bounds[2], global.TEHRAN_CITY.meta.bounds[3]]
-        )
-        : networkBounds;
-      this.googleTrafficLayer = L.tileLayer(districtMode ? 'data/google-traffic-city/14/{x}_{y}.png' : 'data/google-traffic/{z}/{x}_{y}.png', {
-        minZoom: districtMode ? 10 : 14,
+      this.cityTrafficLayer = L.tileLayer('data/google-traffic-city/14/{x}_{y}.png', {
+        bounds: cityBounds,
+        minZoom: 10,
         maxZoom: 19,
-        minNativeZoom: districtMode ? 14 : 17,
-        maxNativeZoom: districtMode ? 14 : 17,
-        bounds: trafficBounds,
-        opacity: 0.95,
+        minNativeZoom: 14,
+        maxNativeZoom: 14,
+        zIndex: 3,
         attribution: 'Traffic &copy; Google Maps',
       });
+      this.googleTrafficLayer = this.cityTrafficLayer;
+      if (!this.districtMode) {
+        const [minLat, minLon, maxLat, maxLon] = this.networkData.meta.selectionBBox;
+        const detailBounds = L.latLngBounds([minLat, minLon], [maxLat, maxLon]);
+        L.tileLayer('tiles/google-map/{z}/{x}_{y}.png', {
+          bounds: detailBounds,
+          minZoom: global.TRAFFIC_CAR_ZOOM,
+          maxZoom: 19,
+          zIndex: 2,
+          attribution: '&copy; Google Maps',
+        }).addTo(this.map);
+        this.googleTrafficLayer = L.tileLayer('data/google-traffic/{z}/{x}_{y}.png', {
+          bounds: detailBounds,
+          minZoom: global.TRAFFIC_CAR_ZOOM,
+          maxZoom: 19,
+          minNativeZoom: 17,
+          maxNativeZoom: 17,
+          zIndex: 4,
+          opacity: 0.95,
+          attribution: 'Traffic &copy; Google Maps',
+        });
+      }
       this.googleTrafficVisible = false;
+
+      const districtFeatures = city.districts.map(({ area, name, geometry }) => ({
+        type: 'Feature', properties: { area, name }, geometry,
+      }));
+      this.districtContext = L.geoJSON(districtFeatures, {
+        interactive: false,
+        style: { color: '#334763', weight: 1.2, opacity: 0.62, fill: false, dashArray: '4 3' },
+        onEachFeature: (feature, layer) => {
+          layer.bindTooltip(feature.properties.name, {
+            permanent: true,
+            direction: 'center',
+            className: 'city-district-label',
+          });
+        },
+      });
 
       this.surface = new global.TrafficCanvas(this.map);
       this.canvas = this.surface.element;
@@ -149,8 +174,10 @@
       this.screenOrigin = { x: 0, y: 0 };
       this.pxPerMeter = 1;
 
-      // بستن مرز شبکه در نمای اولیه
+      // تنظیم قاب اولیهٔ نقشه
       this._fitToNetwork(false);
+      this.map.on('zoomend', () => this._syncDistrictContext());
+      this._syncDistrictContext();
     }
 
     setNetwork(sim) {
@@ -184,7 +211,13 @@
     _fitToNetwork(animate) {
       const b = this.networkData.meta.networkBounds;
       const small = this.map.getSize().x < 600;
-      this.map.fitBounds(L.latLngBounds([b[0], b[1]], [b[2], b[3]]), {
+      const bounds = L.latLngBounds([b[0], b[1]], [b[2], b[3]]);
+      if (this.districtMode) {
+        const district = this.districtContext.getLayers().find((layer) =>
+          layer.feature.properties.area === this.networkData.meta.area);
+        if (district) bounds.extend(district.getBounds());
+      }
+      this.map.fitBounds(this.districtMode ? bounds.pad(0.3) : bounds, {
         paddingTopLeft: small ? [12, 88] : [22, 84],
         paddingBottomRight: small ? [12, 46] : [22, 22],
         animate: Boolean(animate),
@@ -207,16 +240,27 @@
     }
 
     _syncTrafficTiles() {
-      const show = this.googleTrafficVisible || (this.districtMode && this.showFlow);
-      if (show !== this.map.hasLayer(this.googleTrafficLayer)) {
-        if (show) this.googleTrafficLayer.addTo(this.map);
-        else this.map.removeLayer(this.googleTrafficLayer);
+      const show = this.showFlow || this.googleTrafficVisible;
+      const showGoogle = this.googleTrafficVisible;
+      const { map, cityTrafficLayer, googleTrafficLayer } = this;
+      if (show !== map.hasLayer(cityTrafficLayer)) {
+        if (show) cityTrafficLayer.addTo(map);
+        else cityTrafficLayer.remove();
+      }
+      if (googleTrafficLayer !== cityTrafficLayer && showGoogle !== map.hasLayer(googleTrafficLayer)) {
+        if (showGoogle) googleTrafficLayer.addTo(map);
+        else googleTrafficLayer.remove();
       }
       if (show) {
-        const opacity = this.googleTrafficVisible ? 0.95 :
-          Math.max(0.35, 0.87 - Math.max(0, this.map.getZoom() - 14) * 0.16);
-        if (this.googleTrafficLayer.options.opacity !== opacity) this.googleTrafficLayer.setOpacity(opacity);
+        const opacity = this.districtMode && showGoogle ? 0.95 :
+          Math.max(0.35, 0.93 - Math.max(0, map.getZoom() - 14) * 0.19);
+        if (cityTrafficLayer.options.opacity !== opacity) cityTrafficLayer.setOpacity(opacity);
       }
+    }
+
+    _syncDistrictContext() {
+      if (this.carsVisible()) this.districtContext.remove();
+      else if (!this.map.hasLayer(this.districtContext)) this.districtContext.addTo(this.map);
     }
 
     /** چراغ‌ها فقط در نمای نزدیک (زوم ۱۵+) و در قاب دید رسم می‌شوند. */
@@ -585,7 +629,7 @@
 
       this._drawSelectedStreet(ctx, opt);
       this._drawClosedCorridors(ctx, sim);
-      if (this.showFlow) this._drawFlowRibbons(ctx, sim);
+      if (this.showFlow && this.carsVisible()) this._drawFlowRibbons(ctx, sim);
       if (this.carsVisible()) this._drawCars(ctx, sim, opt.timeOffset || 0);
       this._drawSignals(ctx, sim);
       this._drawClosureIcons(ctx, sim);

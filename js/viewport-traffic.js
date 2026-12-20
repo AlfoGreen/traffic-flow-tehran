@@ -44,7 +44,9 @@
 
   class ViewportTraffic {
     constructor(map, districts, settings) {
+      const { localBounds, ...simulation } = settings || {};
       this.map = map;
+      this.localBounds = localBounds;
       this.surface = new TrafficCanvas(map);
       this.surface.element.style.zIndex = '449';
       this.districts = districts.map(({ area, geometry }) => ({
@@ -52,7 +54,7 @@
         bounds: L.geoJSON(geometry).getBounds(),
       }));
       this.frames = new Map();
-      this.simulation = { area: 0, hour: 18, demand: 2, running: true, speed: 1, ...settings };
+      this.simulation = { area: 0, hour: 18, demand: 2, running: true, speed: 1, ...simulation };
       this.requestId = 0;
       this.requestedAreas = [];
       this.frameRequest = 0;
@@ -70,7 +72,7 @@
     }
 
     refresh() {
-      if (this.map.getZoom() < CAR_ZOOM) {
+      if (this.map.getZoom() < CAR_ZOOM || this.localBounds?.contains(this.map.getCenter())) {
         if (this.requestedAreas.length) {
           this.requestedAreas = [];
           this.worker?.postMessage({ requestId: ++this.requestId, areas: [] });
@@ -132,7 +134,7 @@
       this.frameRequest = 0;
       if (this.surface.animating) return;
       const zoom = this.map.getZoom();
-      const visible = zoom >= CAR_ZOOM && this.frames.size > 0;
+      const visible = zoom >= CAR_ZOOM && this.requestedAreas.length > 0 && this.frames.size > 0;
       if (visible || this.painted) this.surface.clear();
       this.painted = visible;
       if (!visible) return;

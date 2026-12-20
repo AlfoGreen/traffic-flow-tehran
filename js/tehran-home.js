@@ -54,6 +54,18 @@
     return district ? district.area : null;
   }
 
+  function simulatorLink(area) {
+    const map = macro.map;
+    const center = map.getCenter();
+    const query = new URLSearchParams({ district: area });
+    if (map.getZoom() >= 14 && districtAtPoint(center.lat, center.lng) === area) {
+      query.set('lat', center.lat.toFixed(6));
+      query.set('lng', center.lng.toFixed(6));
+      query.set('z', map.getZoom());
+    }
+    return 'simulator.html?' + query;
+  }
+
   function classLabel(roadClass) {
     if (roadClass === 'arterial') return 'اصلی';
     if (roadClass === 'collector') return 'فرعی';
@@ -103,7 +115,8 @@
       html += fact('چراغ‌های OSM', fa(network.stats.signals) + ' تقاطع · ' + fa1(network.stats.totalLengthM / 1000) + ' کیلومتر');
     }
     districtFacts.innerHTML = html;
-    enterBtn.href = 'simulator.html?district=' + area;
+    enterBtn.href = simulatorLink(district.area);
+    enterBtn.dataset.area = district.area;
     enterBtn.textContent = 'نمایش جریان خرد ' + district.name;
   }
 
@@ -165,6 +178,9 @@
       trafficLayer.setOpacity(Math.max(0.35, 0.88 - Math.max(0, zoom - 14) * 0.15));
     }
     map.on('zoomend', updateDetail);
+    map.on('moveend', () => {
+      if (!districtInfo.hidden) enterBtn.href = simulatorLink(Number(enterBtn.dataset.area));
+    });
     updateDetail();
 
     $('homeTrafficBtn').addEventListener('click', () => {
@@ -217,13 +233,7 @@
         hint.textContent = 'مرکز فعلی نقشه داخل مرز هیچ منطقه‌ای نیست؛ روی یکی از مناطق کلیک کن.';
         return;
       }
-      const query = new URLSearchParams({ district: area });
-      if (map.getZoom() >= window.TRAFFIC_CAR_ZOOM) {
-        query.set('lat', center.lat.toFixed(6));
-        query.set('lng', center.lng.toFixed(6));
-        query.set('z', map.getZoom());
-      }
-      window.location.href = 'simulator.html?' + query;
+      window.location.href = simulatorLink(area);
     });
 
     // نشانگرهای جاده‌ای (کلی) با نوار ابزار جابه‌جا نشوند.

@@ -284,7 +284,8 @@ try {
         mapCenter: r.map.getCenter(),
         tiles: tileUrls.length,
         loadedTiles: document.querySelectorAll('.leaflet-tile-loaded').length,
-        googleLocalTile: tileUrls.length > 0 && tileUrls.every((url) => url.startsWith(window.location.origin + '/tiles/google-map/')),
+        googleLocalTile: tileUrls.some((url) => url.startsWith(window.location.origin + '/tiles/google-map/')),
+        cityBase: tileUrls.some((url) => url.startsWith(window.location.origin + '/tiles/google-tehran/')),
         overlayCanvas: !!document.querySelector('.leaflet-traffic-overlay'),
         attributionText: document.getElementById('mapAttribution').textContent,
         attributionLinks: Array.from(document.querySelectorAll('#mapAttribution a')).map((a) => a.href),
@@ -299,6 +300,7 @@ try {
     assert.ok(info.tiles >= 5, `tiles=${info.tiles}`);
     assert.ok(info.loadedTiles >= 1, 'هیچ کاشی نقشه‌ای بارگذاری نشد');
     assert.equal(info.googleLocalTile, true);
+    assert.equal(info.cityBase, true);
     assert.equal(info.overlayCanvas, true);
     assert.ok(info.attributionText.includes('OpenStreetMap'));
     assert.ok(info.attributionText.includes('Google'));
@@ -443,6 +445,41 @@ try {
     await page.waitForTimeout(550);
     const z3 = await page.evaluate(() => window.trafficDemo.state.renderer.map.getZoom());
     assert.ok(Math.abs(z3 - z0) < 0.6, `fit zoom=${z3} initial=${z0}`);
+  });
+
+  check('کوچک‌نمایی از تجریش، شریعتی و ترافیک مناطق همسایه را در همان قاب نشان می‌دهد', async () => {
+    const tajrish = require('../js/districts/area-1.js');
+    const tajrishId = tajrish.streets.find((street) => street.name === 'میدان تجریش').id;
+    const center = tajrish.segments.find((segment) => segment.streetId === tajrishId).points[0];
+    const neighbor = require('../js/districts/area-3.js');
+    const shariatiId = neighbor.streets.find((street) => street.name === 'خیابان شریعتی').id;
+    const shariati = neighbor.segments.filter((segment) => segment.streetId === shariatiId)
+      .flatMap((segment) => segment.points).find(([lat]) => lat >= 35.771 && lat <= 35.772);
+    const regionalPage = await context.newPage();
+    try {
+      await regionalPage.goto(BASE + `?district=1&lat=${center[0]}&lng=${center[1]}&z=15`,
+        { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await regionalPage.waitForFunction(() => window.trafficDemo?.state.renderer.map.getZoom() === 15,
+        null, { timeout: 120000 });
+      assert.equal(await regionalPage.evaluate((point) => window.trafficDemo.renderer.map.getBounds().contains(point), shariati), false);
+      for (const zoom of [14.5, 14, 13.5]) {
+        await regionalPage.locator('#zoomOutBtn').click();
+        await regionalPage.waitForFunction((level) => window.trafficDemo.renderer.map.getZoom() === level, zoom);
+      }
+      await regionalPage.waitForFunction((point) => {
+        const { map, districtContext, cityTrafficLayer } = window.trafficDemo.renderer;
+        const { x, y } = map.project(point, 14).divideBy(256).floor();
+        const hasTrafficTile = Array.from(cityTrafficLayer.getContainer().querySelectorAll('img.leaflet-tile-loaded'))
+          .some((image) => image.src.endsWith(`/14/${x}_${y}.png`));
+        const neighborLayer = districtContext.getLayers().find((layer) => layer.feature.properties.area === 3);
+        return hasTrafficTile && map.getBounds().contains(point) && map.hasLayer(districtContext) &&
+          map.getBounds().contains(neighborLayer.getTooltip().getLatLng());
+      }, shariati);
+      assert.equal(await regionalPage.evaluate(() => window.ACTIVE_DISTRICT), 1);
+      assert.match(regionalPage.url(), /district=1/);
+    } finally {
+      await regionalPage.close();
+    }
   });
 
   check('تب «اثر سناریو» در ابتدا حالت خالی و راهنما دارد', async () => {
